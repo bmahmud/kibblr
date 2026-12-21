@@ -23,9 +23,14 @@ export function openRatingSheet(productId: string, reason: RatingSheetReason, pe
 
 /**
  * After a stock change: asks "How did {pet} like it?" when the product ran
- * out or was used for the first time. Never throws and never blocks the change.
+ * out or was used for the first time. `petId` (the pet fed) is preselected in the sheet. Never throws and never blocks the change.
  */
-export async function maybePromptRating(householdId: string, result: StockChangeResult, method: EventMethod) {
+export async function maybePromptRating(
+  householdId: string,
+  result: StockChangeResult,
+  method: EventMethod,
+  petId: string | null = null,
+) {
   const productId = result.product.id;
   const eventId = result.eventId;
   if (eventId === null) {
@@ -39,5 +44,5 @@ export async function maybePromptRating(householdId: string, result: StockChange
     return;
   }
   asked.add(`${productId}:${reason}`);
-  openRatingSheet(productId, reason);
+  openRatingSheet(productId, reason, petId ?? undefined);
 }

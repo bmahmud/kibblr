@@ -59,7 +59,7 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
           : { message, ...extra, action: { label: 'Undo', onPress: () => void undo(result, method, petId) } },
       );
       // Undo comes through `undo` above, so it never prompts.
-      void maybePromptRating(householdId, result, method);
+      void maybePromptRating(householdId, result, method, petId);
       return result;
     } catch (error) {
       show({ message: inventoryErrorMessage(error), tone: 'error' });
