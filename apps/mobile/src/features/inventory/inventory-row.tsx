@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { NewBadge } from '@/components/new-badge';
 import { PetAvatars } from '@/components/pet-avatars';
 import { ProductImage } from '@/components/product-image';
 import { StatusBadge } from '@/components/status-badge';
@@ -23,6 +24,8 @@ type Props = {
   unit: WeightUnit;
   /** The pets that eat it, for the avatars. */
   pets: ComponentProps<typeof PetAvatars>['pets'];
+  /** Added in the last 3 days and not yet opened (spec 6.2). */
+  isNew: boolean;
   /** One package either way (the swipe step). */
   onAdd: () => void;
   onUse: () => void;
@@ -38,7 +41,7 @@ const ACTION_WIDTH = 88;
  * The card is a plain Pressable, not `<Link asChild>`: Link's slot drops a
  * style function, which loses the card's background and layout.
  */
-export function InventoryRow({ product, status, runway, unit, pets, onAdd, onUse }: Props) {
+export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd, onUse }: Props) {
   const { colors, radius, spacing, typography, touchTarget } = useTheme();
   const label = CONTAINER_LABELS[product.container];
   const count = roundCount(product.onHand);
@@ -90,7 +93,7 @@ export function InventoryRow({ product, status, runway, unit, pets, onAdd, onUse
         renderRightActions={(_progress, _translation, methods) => action('use', methods)}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${product.name}${subtitle ? `, ${subtitle}` : ''}, ${onHand} on hand${left ? `, ${left} left` : ''}, ${status}`}
+          accessibilityLabel={`${isNew ? 'new, ' : ''}${product.name}${subtitle ? `, ${subtitle}` : ''}, ${onHand} on hand${left ? `, ${left} left` : ''}, ${status}`}
           accessibilityHint="Opens the product. Swipe for quick add or use."
           accessibilityActions={[
             { name: 'increment', label: `Add 1 ${label.one}` },
@@ -129,8 +132,9 @@ export function InventoryRow({ product, status, runway, unit, pets, onAdd, onUse
                 {subtitle}
               </Text>
             ) : null}
-            {status === 'ok' && product.verdict === 'undecided' && pets.length === 0 ? null : (
+            {status === 'ok' && product.verdict === 'undecided' && pets.length === 0 && !isNew ? null : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs }}>
+                {isNew ? <NewBadge /> : null}
                 {status === 'ok' ? null : <StatusBadge status={status} />}
                 <VerdictBadge verdict={product.verdict} />
                 <PetAvatars pets={pets} />

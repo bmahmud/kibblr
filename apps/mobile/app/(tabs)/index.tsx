@@ -190,6 +190,7 @@ export default function InventoryScreen() {
           status={item.status}
           runway={runwayDays(item.product, learned(item.product))}
           unit={settings.preferredWeightUnit}
+          isNew={false}
           pets={item.product.petIds.flatMap((id) => {
             const pet = petsById.get(id);
             return pet ? [pet] : [];

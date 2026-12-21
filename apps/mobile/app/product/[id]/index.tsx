@@ -12,7 +12,7 @@ import {
 import type { Product, WithId } from '@kibblr/core';
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -35,6 +35,7 @@ import { TextField } from '@/components/text-field';
 import { useToast } from '@/components/toast';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { useSignedIn } from '@/features/auth/auth-provider';
+import { useOpenedProducts } from '@/features/feeding/opened-store';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { EventRow } from '@/features/inventory/event-row';
 import { useEvents, useHouseholdSettings, useLearnedRates, useProduct } from '@/features/inventory/hooks';
@@ -77,6 +78,8 @@ export default function ProductDetailScreen() {
 function ProductDetail({ product }: { product: WithId<Product> }) {
   const { colors, radius, spacing, typography, touchTarget } = useTheme();
   const { householdId } = useSignedIn();
+  const markOpened = useOpenedProducts((s) => s.markOpened);
+  useEffect(() => markOpened(product.id), [markOpened, product.id]);
   const settings = useHouseholdSettings();
   const unit = settings.preferredWeightUnit;
   const actions = useStockActions();
