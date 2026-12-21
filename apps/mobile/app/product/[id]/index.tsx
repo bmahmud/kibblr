@@ -43,6 +43,7 @@ import { scheduleProductDelete } from '@/features/inventory/pending-delete';
 import { UsageSection } from '@/features/inventory/usage-section';
 import { useStockActions } from '@/features/inventory/use-stock-actions';
 import { PRODUCT_PHOTO_SIZE, askPhotoAction, pickPhoto } from '@/features/photos/pick-photo';
+import { usePets } from '@/features/pets/hooks';
 import { FeedbackSection } from '@/features/ratings/feedback-section';
 import { setProductArchived, updateProduct } from '@/firebase/repositories/products';
 import { useTheme } from '@/theme';
@@ -85,6 +86,8 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
   const actions = useStockActions();
   const toast = useToast();
   const events = useEvents({ productId: product.id, max: 20 });
+  const pets = usePets();
+  const petNames = new Map(pets.status === 'ready' ? pets.data.map((pet) => [pet.id, pet.name]) : []);
   const learned = useLearnedRates().get(product.id) ?? null;
   const runway = runwayDays(product, learned);
   const usage = usageFormValues(product);
@@ -377,7 +380,14 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             <Text style={[typography.body, { color: colors.textMuted }]}>No changes yet. Add or use some above.</Text>
           ) : null}
           {events.status === 'ready'
-            ? events.data.map((event) => <EventRow key={event.id} event={event} container={product.container} />)
+            ? events.data.map((event) => (
+                <EventRow
+                  key={event.id}
+                  event={event}
+                  container={product.container}
+                  petName={event.petId ? petNames.get(event.petId) : undefined}
+                />
+              ))
             : null}
           <NavLink href={{ pathname: '/history', params: { productId: product.id } }} label="Full history" />
         </View>

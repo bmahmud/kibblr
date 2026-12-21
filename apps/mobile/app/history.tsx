@@ -37,6 +37,8 @@ export default function HistoryScreen() {
   const petOptions =
     pets.status === 'ready' ? activePets(pets.data).map((pet) => ({ value: pet.id, label: pet.name })) : [];
 
+  const petNames = new Map(pets.status === 'ready' ? pets.data.map((pet) => [pet.id, pet.name]) : []);
+
   const loaded = events.status === 'ready' ? events.data : [];
   // A pet's history: events naming it, or for the foods it eats or rated.
   const list =
@@ -92,6 +94,7 @@ export default function HistoryScreen() {
             event={item}
             container={product.container}
             productName={productId ? undefined : product.name}
+            petName={item.petId ? petNames.get(item.petId) : undefined}
           />
         ) : null;
       }}

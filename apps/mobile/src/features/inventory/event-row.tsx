@@ -16,14 +16,16 @@ type Props = {
   container: Container;
   /** Shown in History, where events from many products are mixed. */
   productName?: string;
+  /** Who was fed, for feedings. Archived pets keep their name; a deleted pet passes nothing. */
+  petName?: string;
 };
 
 /** One ledger entry: delta, method, note and when (spec section 6.9). */
-export function EventRow({ event, container, productName }: Props) {
+export function EventRow({ event, container, productName, petName }: Props) {
   const { colors, spacing, typography } = useTheme();
   const delta = formatCountDelta(event.delta, container);
   const change = event.type === 'adjust' ? `Set to ${formatCount(event.onHandAfter, container)}` : delta;
-  const detail = [METHOD_LABELS[event.method], event.type === 'adjust' ? delta : null, event.note]
+  const detail = [METHOD_LABELS[event.method], event.method === 'feeding' ? petName : null, event.type === 'adjust' ? delta : null, event.note]
     .filter(Boolean)
     .join(' · ');
 
