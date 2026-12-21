@@ -12,7 +12,6 @@ import { StatusBadge } from '@/components/status-badge';
 import { useToast } from '@/components/toast';
 import { VerdictBadge } from '@/components/verdict-badge';
 import { TabHeader } from '@/components/tab-header';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
 import { useTheme } from '@/theme';
 
@@ -79,7 +78,7 @@ export default function ShoppingScreen() {
             padding: spacing.lg,
             backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
           })}>
-          <ProductImage imageUrl={product.imageUrl} photo={product.photo} icon={CATEGORY_DISPLAY[product.category].icon} size={44} />
+          <ProductImage imageUrl={product.imageUrl} photo={product.photo} category={product.category} size={44} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
               {product.name}

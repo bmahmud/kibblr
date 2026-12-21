@@ -12,7 +12,6 @@ import { useSignedIn } from '@/features/auth/auth-provider';
 import { useAutoDeductOffers } from '@/features/feeding/auto-deduct-offer-store';
 import { useMealPlan } from '@/features/feeding/hooks';
 import { mealName } from '@/features/feeding/meal-label';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { useStockActions } from '@/features/inventory/use-stock-actions';
 import { PetPhoto } from '@/features/pets/pet-photo';
@@ -157,7 +156,7 @@ export default function FeedScreen() {
                 <ProductImage
                   imageUrl={food.imageUrl}
                   photo={food.photo}
-                  icon={CATEGORY_DISPLAY[food.category].icon}
+                  category={food.category}
                   size={40}
                 />
                 <View style={{ flex: 1 }}>

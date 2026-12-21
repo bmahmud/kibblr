@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/empty-state';
 import { ProductImage } from '@/components/product-image';
 import { useToast } from '@/components/toast';
 import { useSignedIn } from '@/features/auth/auth-provider';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { useProducts } from '@/features/inventory/hooks';
 import { scheduleProductDelete } from '@/features/inventory/pending-delete';
@@ -102,7 +101,7 @@ export default function ArchivedProductsScreen() {
             <ProductImage
               imageUrl={item.imageUrl}
               photo={item.photo}
-              icon={CATEGORY_DISPLAY[item.category].icon}
+              category={item.category}
               size={44}
             />
             <View style={{ flex: 1, gap: 2 }}>

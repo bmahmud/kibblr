@@ -13,7 +13,6 @@ import { StatusBadge } from '@/components/status-badge';
 import { VerdictBadge } from '@/components/verdict-badge';
 import { useTheme } from '@/theme';
 
-import { CATEGORY_DISPLAY } from './category';
 
 type Props = {
   product: WithId<Product>;
@@ -46,7 +45,6 @@ export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd
   const label = CONTAINER_LABELS[product.container];
   const count = roundCount(product.onHand);
   const onHand = formatCount(product.onHand, product.container);
-  const category = CATEGORY_DISPLAY[product.category];
   const left = runway === null || status === 'out' ? null : formatRunway(runway);
   const subtitle = [product.brand, product.size ? `${formatSize(product.size, unit)} ${label.one}` : null]
     .filter(Boolean)
@@ -121,7 +119,7 @@ export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd
             paddingVertical: spacing.md,
             backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
           })}>
-          <ProductImage imageUrl={product.imageUrl} photo={product.photo} icon={category.icon} size={44} />
+          <ProductImage imageUrl={product.imageUrl} photo={product.photo} category={product.category} size={44} />
 
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>

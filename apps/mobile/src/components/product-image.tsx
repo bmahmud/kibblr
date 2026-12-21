@@ -1,7 +1,10 @@
+import type { Category } from '@kibblr/core';
 import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -9,8 +12,8 @@ type Props = {
   imageUrl: string | null | undefined;
   /** My own photo (a JPEG data URI); wins over `imageUrl`. */
   photo?: string | null;
-  /** The category emoji, shown when there is no image or it won't load. */
-  icon: string;
+  /** Picks the tinted tile and icon shown when there is no image or it won't load. */
+  category: Category;
   size: number;
 };
 
@@ -20,8 +23,10 @@ type Props = {
  * My own photo fills the tile. A lookup packshot is shown whole on a white
  * tile: they are shot on white in every shape, and cropping cuts off the label.
  */
-export function ProductImage({ imageUrl, photo, icon, size }: Props) {
-  const { colors, radius, typography } = useTheme();
+export function ProductImage({ imageUrl, photo, category, size }: Props) {
+  const { colors, radius, tiles } = useTheme();
+  const display = CATEGORY_DISPLAY[category];
+  const tile = tiles[display.tile];
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const packshot = !photo && imageUrl && imageUrl !== failedUrl ? imageUrl : null;
   const inset = Math.round(size * 0.08);
@@ -37,7 +42,7 @@ export function ProductImage({ imageUrl, photo, icon, size }: Props) {
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: packshot ? colors.imageTile : colors.surfaceRaised,
+        backgroundColor: photo ? colors.surfaceRaised : packshot ? colors.imageTile : tile.background,
       }}>
       {photo ? (
         <Image source={{ uri: photo }} style={{ width: size, height: size }} contentFit="cover" />
@@ -50,7 +55,7 @@ export function ProductImage({ imageUrl, photo, icon, size }: Props) {
           onError={() => setFailedUrl(packshot)}
         />
       ) : (
-        <Text style={size >= 64 ? typography.display : typography.title}>{icon}</Text>
+        <SymbolView name={display.symbol} tintColor={tile.ink} size={Math.round(size * 0.46)} />
       )}
     </View>
   );

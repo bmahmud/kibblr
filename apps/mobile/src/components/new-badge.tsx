@@ -1,15 +1,17 @@
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme';
 
-/** "NEW" on a product added in the last 3 days (spec 6.2). */
+/** "NEW" on a product added in the last 3 days (spec 6.2). Pops in once when its row appears. */
 export function NewBadge() {
   const { colors, radius, spacing, typography } = useTheme();
   return (
-    <View
+    <Animated.View
+      entering={ZoomIn.springify().damping(14)}
       accessibilityLabel="New"
       style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.primary }}>
-      <Text style={[typography.caption, { color: colors.onPrimary, fontWeight: '700', letterSpacing: 0.5 }]}>NEW</Text>
-    </View>
+      <Text style={[typography.label, { color: colors.onPrimary }]}>NEW</Text>
+    </Animated.View>
   );
 }

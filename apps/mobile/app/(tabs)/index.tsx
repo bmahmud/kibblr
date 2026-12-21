@@ -26,7 +26,7 @@ const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   ...CATEGORIES.map((value) => ({
     value,
-    label: `${CATEGORY_DISPLAY[value].icon} ${CATEGORY_DISPLAY[value].label}`,
+    label: CATEGORY_DISPLAY[value].label,
   })),
 ];
 

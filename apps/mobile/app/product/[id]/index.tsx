@@ -261,7 +261,7 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             <ProductImage
               imageUrl={product.imageUrl}
               photo={product.photo}
-              icon={CATEGORY_DISPLAY[product.category].icon}
+              category={product.category}
               size={128}
             />
             <View
@@ -286,9 +286,7 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             </View>
           </Pressable>
           <Text style={[typography.body, { color: colors.textMuted }]}>
-            {[CATEGORY_DISPLAY[product.category].icon, product.brand || CATEGORY_DISPLAY[product.category].label].join(
-              ' ',
-            )}
+            {product.brand || CATEGORY_DISPLAY[product.category].label}
           </Text>
           <View
             accessible
