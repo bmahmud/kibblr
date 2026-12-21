@@ -47,7 +47,7 @@ function input(overrides: Partial<ExportInput> = {}): ExportInput {
       settings: DEFAULT_HOUSEHOLD_SETTINGS,
       createdAt: created,
     },
-    pets: [{ id: 'pet-b', name: 'Mocha', species: 'cat', photo, archived: false, createdAt: created }],
+    pets: [{ id: 'pet-b', name: 'Mocha', species: 'cat', photo, mealsPerDay: 2, archived: false, createdAt: created }],
     products: [product('p2', { photo }), product('p1')],
     ratings: [
       { id: 'r1', productId: 'p1', petId: 'pet-b', reaction: 'loved', comment: null, createdAt: created },

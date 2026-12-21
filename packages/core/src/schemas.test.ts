@@ -18,7 +18,7 @@ const household = {
   createdAt: now,
 };
 
-const pet = { name: 'Miso', species: 'cat', photo: null, archived: false, createdAt: now };
+const pet = { name: 'Miso', species: 'cat', photo: null, mealsPerDay: 2, archived: false, createdAt: now };
 
 const product = {
   barcode: '0012345678905',

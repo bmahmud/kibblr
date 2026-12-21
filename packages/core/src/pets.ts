@@ -9,7 +9,7 @@ export const SPECIES_LABELS: Record<Species, string> = {
 };
 
 /** The pet fields the Add / Edit pet form edits. */
-export type PetFields = Pick<Pet, 'name' | 'species' | 'photo'>;
+export type PetFields = Pick<Pet, 'name' | 'species' | 'photo' | 'mealsPerDay'>;
 
 export type PetFormResult = { ok: true; fields: PetFields } | { ok: false; errors: { name?: string } };
 
@@ -21,7 +21,7 @@ export function validatePetForm(input: PetFields): PetFormResult {
   if (name.length > PET_NAME_MAX) {
     return { ok: false, errors: { name: `Keep the name under ${PET_NAME_MAX} characters.` } };
   }
-  return { ok: true, fields: { name, species: input.species, photo: input.photo } };
+  return { ok: true, fields: { name, species: input.species, photo: input.photo, mealsPerDay: input.mealsPerDay } };
 }
 
 /** A new pet; `createdAt` is set on write. */

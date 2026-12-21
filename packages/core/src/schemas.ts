@@ -50,6 +50,8 @@ export const petSchema = z.object({
   name: z.string().trim().min(1).max(40),
   species: z.enum(SPECIES),
   photo: photoSchema,
+  /** Meals a day, for the meal plan (spec 6.7); older pets read as 2. */
+  mealsPerDay: z.int().min(1).max(4).default(2),
   archived: z.boolean(),
   createdAt: timestamp,
 });
