@@ -1,6 +1,6 @@
 import { PLANNED_CATEGORIES, activePets, latestRatingByPet, planMeals } from '@kibblr/core';
 import type { Pet, Product, Rating, StockEvent, WithId } from '@kibblr/core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useSignedIn } from '@/features/auth/auth-provider';
 import { useProducts, useRecentEvents } from '@/features/inventory/hooks';
@@ -38,7 +38,13 @@ export function useRatingSignals(
     (onNext, onError) => watchRatingsOf(householdId, productIds, 20, onNext, onError),
     "Couldn't load ratings.",
   );
-  const data = ratings.status === 'ready' ? ratings.data : null;
+  const fresh = ratings.status === 'ready' ? ratings.data : null;
+  // While a new key loads (a product's ratedBy changed), keep the last data so the plan doesn't blink away.
+  const [last, setLast] = useState<Map<string, WithId<Rating>[]> | null>(null);
+  if (fresh && fresh !== last) {
+    setLast(fresh);
+  }
+  const data = fresh ?? last;
   const signals = useMemo(() => {
     if (!data) {
       return NO_SIGNALS;
@@ -59,7 +65,8 @@ export function useRatingSignals(
     return signals;
   }, [data]);
   // An error counts as ready (with empty signals), so a failed read doesn't block the plan.
-  return { signals, ready: ratings.status !== 'loading' };
+  // Once ready, stay ready: later key changes keep the last signals instead of hiding the plan.
+  return { signals, ready: data !== null || ratings.status !== 'loading' };
 }
 
 /**
