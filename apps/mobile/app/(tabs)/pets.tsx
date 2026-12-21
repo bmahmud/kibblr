@@ -15,7 +15,7 @@ import { useTheme } from '@/theme';
 
 /** Pets (spec section 6.7): add, open, and archived ones kept out of the way. */
 export default function PetsScreen() {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const pets = usePets();
   const products = useProducts();
@@ -72,8 +72,10 @@ export default function PetsScreen() {
 
   function group(list: WithId<Pet>[]) {
     return (
-      <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
-        {list.map(row)}
+      <View style={[{ borderRadius: radius.lg }, elevation('card')]}>
+        <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
+          {list.map(row)}
+        </View>
       </View>
     );
   }
@@ -129,7 +131,7 @@ export default function PetsScreen() {
             onPress={() => setShowArchived((open) => !open)}
             style={{ minHeight: touchTarget, justifyContent: 'center', marginTop: spacing.md }}>
             <Text
-              style={[typography.caption, { color: colors.textMuted, fontWeight: '600', textTransform: 'uppercase' }]}>
+              style={[typography.label, { color: colors.textMuted }]}>
               {showArchived ? '▾' : '▸'} Archived · {archived.length}
             </Text>
           </Pressable>

@@ -26,7 +26,7 @@ function isAuthError(error: unknown): boolean {
  * makes a slip much less likely.
  */
 export default function DeleteAccountScreen() {
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography, elevation } = useTheme();
   const { user, householdId } = useSignedIn();
   const online = useOnline();
   const [password, setPassword] = useState('');
@@ -66,7 +66,7 @@ export default function DeleteAccountScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}>
       <OfflineBanner />
-      <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+      <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation('card') }}>
         <Text style={[typography.bodyStrong, { color: colors.text }]}>This deletes, for good:</Text>
         <Text style={[typography.body, { color: colors.text }]}>
           {'• Every product, with its history and ratings\n• Your pets\n• Your login, '}

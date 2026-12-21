@@ -16,7 +16,7 @@ import { useTheme } from '@/theme';
 
 /** Archived products, to restore or delete (spec section 6.10: archive is reversible from Settings). */
 export default function ArchivedProductsScreen() {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const toast = useToast();
   const products = useProducts({ includeArchived: true });
@@ -84,6 +84,7 @@ export default function ArchivedProductsScreen() {
             padding: spacing.md,
             borderRadius: radius.lg,
             backgroundColor: colors.surface,
+            ...elevation('card'),
           }}>
           <Pressable
             accessibilityRole="button"

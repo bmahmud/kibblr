@@ -77,7 +77,7 @@ export default function ProductDetailScreen() {
 }
 
 function ProductDetail({ product }: { product: WithId<Product> }) {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const markOpened = useOpenedProducts((s) => s.markOpened);
   // Braces matter: the store's persisted set returns a Promise, and an effect must return nothing or a cleanup.
@@ -205,6 +205,7 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    ...elevation('card'),
   };
 
   return (
