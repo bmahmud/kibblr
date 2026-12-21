@@ -45,9 +45,23 @@ export function ResultCard({ result, onDismiss, sticky = false }: Props) {
         borderLeftColor: error ? colors.statusOut : colors.statusOk,
       }}>
       <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{result.message}</Text>
+      {result.secondary ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={result.secondary.label}
+          onPress={() => {
+            const secondary = result.secondary;
+            onDismiss();
+            secondary?.onPress();
+          }}
+          style={{ minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+          <Text style={[typography.bodyStrong, { color: colors.primary }]}>{result.secondary.label}</Text>
+        </Pressable>
+      ) : null}
       {result.action ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={result.action.label}
           onPress={() => {
             const action = result.action;
             onDismiss();

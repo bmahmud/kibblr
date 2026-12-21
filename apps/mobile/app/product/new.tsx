@@ -60,10 +60,14 @@ export default function NewProductScreen() {
     }
     // Starting stock goes through the ledger like any other change, so
     // History begins with the first can. Its message (with Undo) says what happened.
+    const view = {
+      label: 'View',
+      onPress: () => router.push({ pathname: '/product/[id]', params: { id: productId } }),
+    };
     if (startingCount > 0) {
-      await actions.change(productId, startingCount, fromScan ? 'scan' : 'manual');
+      await actions.change(productId, startingCount, fromScan ? 'scan' : 'manual', null, { secondary: view });
     } else {
-      notify({ message: `Added ${fields.name}.` });
+      notify({ message: `Added ${fields.name}.`, secondary: view });
     }
     router.back();
   }

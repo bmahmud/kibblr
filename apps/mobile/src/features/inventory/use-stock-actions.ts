@@ -44,14 +44,19 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
     }
   }
 
-  async function run(write: () => Promise<StockChangeResult>, method: EventMethod, petId: string | null = null) {
+  async function run(
+    write: () => Promise<StockChangeResult>,
+    method: EventMethod,
+    petId: string | null = null,
+    extra: Pick<ToastOptions, 'secondary'> = {},
+  ) {
     try {
       const result = await write();
       const message = stockChangeMessage(result.change, result.product);
       show(
         result.eventId === null
-          ? { message }
-          : { message, action: { label: 'Undo', onPress: () => void undo(result, method, petId) } },
+          ? { message, ...extra }
+          : { message, ...extra, action: { label: 'Undo', onPress: () => void undo(result, method, petId) } },
       );
       // Undo comes through `undo` above, so it never prompts.
       void maybePromptRating(householdId, result, method);
@@ -64,8 +69,13 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
 
   return {
     /** Adds (positive) or removes (negative) packages; `petId` names who ate it (feeding). */
-    change: (productId: string, delta: number, method: EventMethod = 'manual', petId: string | null = null) =>
-      run(() => applyStockChange(ctx, { productId, delta, method, petId }), method, petId),
+    change: (
+      productId: string,
+      delta: number,
+      method: EventMethod = 'manual',
+      petId: string | null = null,
+      extra: Pick<ToastOptions, 'secondary'> = {},
+    ) => run(() => applyStockChange(ctx, { productId, delta, method, petId }), method, petId, extra),
     setOnHand: (productId: string, target: number) => run(() => setOnHand(ctx, { productId, target }), 'manual'),
   };
 }
