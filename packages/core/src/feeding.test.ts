@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { isNewProduct, lastPortion, mealsToday, NEW_PRODUCT_DAYS } from './feeding';
-import type { FeedEvent } from './feeding';
+import { isNewProduct, lastPortion, mealsToday, NEW_PRODUCT_DAYS, planMeals } from './feeding';
+import type { FeedEvent, PlanProduct } from './feeding';
 
 const NOW = new Date(2026, 11, 20, 18, 0);
 const at = (daysAgo: number, hour: number) => new Date(2026, 11, 20 - daysAgo, hour, 0);
@@ -61,5 +61,111 @@ describe('isNewProduct', () => {
 
   it('stops being new once opened on this phone', () => {
     expect(isNewProduct(product(0.1), NOW, new Set(['p1']))).toBe(false);
+  });
+});
+
+describe('planMeals', () => {
+  const food = (id: string, extra: Partial<PlanProduct> = {}): PlanProduct => ({
+    id,
+    name: id.toUpperCase(),
+    category: 'wet',
+    onHand: 10,
+    archived: false,
+    verdict: 'undecided',
+    petIds: [],
+    ...extra,
+  });
+  const coco = { id: 'coco', mealsPerDay: 2 };
+  const base = { refused: new Map<string, ReadonlySet<string>>(), loved: new Map<string, ReadonlySet<string>>() };
+  const ids = (slots: { productId: string | null }[]) => slots.map((s) => s.productId);
+
+  it('rotates through foods never eaten, by name', () => {
+    const plan = planMeals({ ...base, pets: [coco], products: [food('b'), food('a'), food('c')], events: [], now: NOW, days: 2 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', 'c', 'a']);
+    expect(plan.get('coco')?.[0]).toEqual({ day: 0, meal: 1, productId: 'a', portion: 1 });
+  });
+
+  it('starts with the food eaten least recently', () => {
+    const events = [fed('coco', 'a', 1, at(1, 8)), fed('coco', 'b', 1, at(2, 8))];
+    const plan = planMeals({ ...base, pets: [{ id: 'coco', mealsPerDay: 3 }], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['c', 'b', 'a']);
+  });
+
+  it('never repeats the previous meal when there is another food', () => {
+    const events = [fed('coco', 'a', 1, at(1, 19))];
+    const plan = planMeals({ ...base, pets: [coco], products: [food('a'), food('b')], events, now: NOW, days: 2 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['b', 'a', 'b', 'a']);
+  });
+
+  it('repeats the only food there is', () => {
+    const plan = planMeals({ ...base, pets: [coco], products: [food('a')], events: [], now: NOW, days: 1 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'a']);
+  });
+
+  it('leaves out foods that do not qualify', () => {
+    const products = [
+      food('dry', { category: 'dry' }),
+      food('skip', { verdict: 'skip' }),
+      food('arch', { archived: true }),
+      food('out', { onHand: 0 }),
+      food('milo', { petIds: ['milo'] }),
+      food('nope'),
+      food('ok', { category: 'pate', petIds: ['coco'] }),
+    ];
+    const refused = new Map([['coco', new Set(['nope'])]]);
+    const plan = planMeals({ ...base, refused, pets: [coco], products, events: [], now: NOW, days: 1 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['ok', 'ok']);
+  });
+
+  it('never plans more than is on hand', () => {
+    const plan = planMeals({
+      ...base,
+      pets: [{ id: 'coco', mealsPerDay: 3 }],
+      products: [food('a', { onHand: 1 }), food('b', { onHand: 1 })],
+      events: [],
+      now: NOW,
+      days: 1,
+    });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', null]);
+  });
+
+  it('shares stock between pets', () => {
+    const plan = planMeals({
+      ...base,
+      pets: [{ id: 'coco', mealsPerDay: 1 }, { id: 'milo', mealsPerDay: 1 }],
+      products: [food('a', { onHand: 1 }), food('b', { onHand: 5 })],
+      events: [],
+      now: NOW,
+      days: 1,
+    });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['a']);
+    expect(ids(plan.get('milo') ?? [])).toEqual(['b']);
+  });
+
+  it("skips today's meals already eaten", () => {
+    const events = [fed('coco', 'a', 1, at(0, 8))];
+    const plan = planMeals({ ...base, pets: [coco], products: [food('a'), food('b')], events, now: NOW, days: 2 });
+    expect(plan.get('coco')?.map((s) => [s.day, s.meal, s.productId])).toEqual([
+      [0, 2, 'b'],
+      [1, 1, 'a'],
+      [1, 2, 'b'],
+    ]);
+  });
+
+  it('breaks ties with loved, then fewest on hand', () => {
+    const loved = new Map([['coco', new Set(['c'])]]);
+    const products = [food('a', { onHand: 5 }), food('b', { onHand: 2 }), food('c', { onHand: 9 })];
+    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 3 }], products, events: [], now: NOW, days: 1 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['c', 'b', 'a']);
+  });
+
+  it("uses the pet's last portion and plans stock by it", () => {
+    const events = [fed('coco', 'a', 0.5, at(3, 8))];
+    const plan = planMeals({ ...base, pets: [{ id: 'coco', mealsPerDay: 1 }], products: [food('a', { onHand: 1 })], events, now: NOW, days: 3 });
+    expect(plan.get('coco')?.map((s) => [s.productId, s.portion])).toEqual([
+      ['a', 0.5],
+      ['a', 0.5],
+      [null, 1],
+    ]);
   });
 });
