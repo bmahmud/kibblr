@@ -56,7 +56,9 @@ export default function FeedScreen() {
   const foods = products
     .filter((p) => !p.archived && p.onHand > 0 && PLANNED_CATEGORIES.has(p.category))
     .sort((a, b) => Number(b.id === suggested) - Number(a.id === suggested) || a.name.localeCompare(b.name));
-  const productId = picked ?? suggested ?? foods[0]?.id ?? null;
+  // A picked food that ran out or was archived no longer counts.
+  const pickedFood = foods.find((p) => p.id === picked)?.id ?? null;
+  const productId = pickedFood ?? suggested ?? foods[0]?.id ?? null;
   const product = foods.find((p) => p.id === productId) ?? null;
 
   // Portion: this pet's last portion of this food (1 if none). 0.5 and 1 have chips; anything else is "Other".
