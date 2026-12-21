@@ -1,3 +1,9 @@
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { useFonts } from 'expo-font';
+import type { FontFamilyDefinition } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -17,9 +23,28 @@ void SplashScreen.preventAutoHideAsync();
 // Low-stock reminders also show while the app is open.
 configureNotifications();
 
+/**
+ * Nunito, every weight under one family name so `fontWeight` picks the face
+ * (SDK 58). Each weight is imported on its own so the unused cuts stay out of the bundle.
+ */
+const FONTS: FontFamilyDefinition[] = [
+  {
+    fontFamily: 'Nunito',
+    fontDefinitions: [
+      { path: Nunito_400Regular, weight: 400, style: 'normal' },
+      { path: Nunito_600SemiBold, weight: 600, style: 'normal' },
+      { path: Nunito_700Bold, weight: 700, style: 'normal' },
+      { path: Nunito_800ExtraBold, weight: 800, style: 'normal' },
+    ],
+  },
+];
+
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
   const appearance = useThemePreferences((state) => state.appearance);
+  // If the font fails to load, carry on with the system font rather than hang on the splash.
+  const [fontsLoaded, fontError] = useFonts(FONTS);
+  const fontsReady = fontsLoaded || fontError !== null;
 
   // Light or Dark from Settings overrides the phone's setting for the whole
   // app, native tab bar, alerts and pickers included; System follows the phone.
@@ -45,7 +70,7 @@ export default function RootLayout() {
       <AuthProvider>
         <ThemeProvider value={navTheme}>
           <ToastProvider>
-            <RootStack />
+            <RootStack fontsReady={fontsReady} />
           </ToastProvider>
           <StatusBar style="auto" />
         </ThemeProvider>
@@ -54,15 +79,16 @@ export default function RootLayout() {
   );
 }
 
-function RootStack() {
+function RootStack({ fontsReady }: { fontsReady: boolean }) {
   const { state } = useAuth();
   const signedIn = state.status === 'signedIn';
+  const ready = state.status !== 'loading' && fontsReady;
 
   useEffect(() => {
-    if (state.status !== 'loading') {
+    if (ready) {
       void SplashScreen.hideAsync();
     }
-  }, [state.status]);
+  }, [ready]);
 
   // The sign-in screen also covers 'loading' after a tap and 'error', so it
   // stays mounted (keeping its spinner or retry) until the household is ready.
