@@ -261,7 +261,7 @@ Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** b
   1. Query `products` where `barcode == code` and `archived == false`.
   2. **Found + Add mode:** `applyStockChange(+1 * multiplier, method: 'scan')`. Show a toast: "Added 1 can of Salmon Feast. Undo". Multiplier chip row (x1, x2, x12, custom) stays on screen.
   3. **Found + Use mode:** default action removes one `dailyUsage` day if known, otherwise opens a quick sheet: `1/4 | 1/2 | 1 package | custom`. Applies with `method: 'scan'` and shows Undo.
-  4. **Not found:** call the Worker (section 7). On hit, open **New product** prefilled; on miss, open it empty with only the barcode filled. After save, apply the pending add if the mode was Add. The toast for a new product has a **View** button that opens it.
+  4. **Not found:** call the Worker (section 7). On hit, open **New product** prefilled; on miss, open it empty with only the barcode filled. After save, apply the pending add if the mode was Add. The toast for a new product has a **View** button that opens it, whether the product was added by scan or by hand.
   5. **Use mode + not found:** tell me this barcode is not in inventory; offer to create it.
 - If the Worker is unreachable, fall through to the empty manual form. Scanning must never be blocked by the network.
 
@@ -284,7 +284,7 @@ Prompt "How did {pet} like it?" at two moments, both dismissible and never block
 Prompt has three reaction buttons, an optional comment, and a Reorder / Skip / Undecided chip row.
 - "First used" means the change is the product's first `remove` event in the ledger. Any use counts (scanner, product detail, swipe); `auto` and Undo never prompt.
 - Each prompt shows at most once per product per app session, as a sheet over whatever is open (the scanner included).
-- It asks about the product's `petIds`, or every active pet when none are set, with a chip to pick between them.
+- It asks about the product's `petIds`, or every active pet when none are set, with a chip to pick between them. After a feeding it preselects the pet that was fed.
 
 ### 6.6 Shopping tab
 - Products that are low/out **and** verdict is not `skip`, sorted by runway.
@@ -309,7 +309,7 @@ Notification toggle and hour, default low-stock days, weight unit, sign out, del
 - **Appearance** (System / Light / Dark) and **Color theme** (Kibble, Ocean, Sage, Berry; each tints backgrounds and the accent, in light and dark). Saved per phone, not per household. Built ahead of Phase 7.
 
 ### 6.9 History
-Chronological events with filter by product and pet; each row shows delta, method, and note.
+Chronological events with filter by product and pet; each row shows delta, method, and note. A feeding row also names the pet ("Feeding · Coco"); archived pets keep their name, and a deleted pet shows nothing.
 - Few events name a pet, so the pet filter also keeps events for the foods the pet eats or has rated.
 
 ### 6.10 UX rules
@@ -324,7 +324,7 @@ Chronological events with filter by product and pet; each row shows delta, metho
 ### 6.11 Feeding and meal plan
 - **Fed** (from the Today card or a meal in the plan) opens a sheet (`app/feed/[petId].tsx`) with the suggested food picked. I can pick another wet or pate food instead, and a portion: 1/2, 1 or custom packages, defaulting to that pet's last portion of that food (`lastPortion`), else 1.
 - **Log** calls `applyStockChange(-portion, method: 'feeding', petId)` through `useStockActions`, so it has Undo and can open the rating prompt like any use.
-- If the food has auto-deduct on, the sheet offers once to turn it off for that food, so it is not counted twice.
+- If the food has auto-deduct on, the sheet offers to turn it off for that food, so it is not counted twice. The offer is made once per food on this phone: answering "Keep it" is remembered and it is not asked again.
 - Two pets sharing one can: log 1/2 for each.
 - **Meals today** (`mealsToday`): feedings for the pet since the start of today, less their undos, against its `mealsPerDay`.
 - **7-day plan** (`app/plan.tsx`): each day with every pet's planned meals; tapping one opens the Fed sheet with that food. Only wet and pate are planned; dry food, treats and supplements keep their daily amount or auto-deduct.
