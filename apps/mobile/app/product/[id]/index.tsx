@@ -80,7 +80,10 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
   const { colors, radius, spacing, typography, touchTarget } = useTheme();
   const { householdId } = useSignedIn();
   const markOpened = useOpenedProducts((s) => s.markOpened);
-  useEffect(() => markOpened(product.id), [markOpened, product.id]);
+  // Braces matter: the store's persisted set returns a Promise, and an effect must return nothing or a cleanup.
+  useEffect(() => {
+    markOpened(product.id);
+  }, [markOpened, product.id]);
   const settings = useHouseholdSettings();
   const unit = settings.preferredWeightUnit;
   const actions = useStockActions();

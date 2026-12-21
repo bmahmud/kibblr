@@ -17,13 +17,15 @@ export const useOpenedProducts = create<OpenedState>()(
   persist(
     (set) => ({
       opened: {},
-      markOpened: (productId) =>
+      // A block body, so the Promise that persist's set returns never leaks to callers (like an effect).
+      markOpened: (productId) => {
         set((state) => {
           if (state.opened[productId]) return state;
           const now = Date.now();
           const kept = Object.fromEntries(Object.entries(state.opened).filter(([, at]) => now - at < KEEP_MS));
           return { opened: { ...kept, [productId]: now } };
-        }),
+        });
+      },
     }),
     { name: 'kibblr.opened', storage: createJSONStorage(() => AsyncStorage), partialize: ({ opened }) => ({ opened }) },
   ),
