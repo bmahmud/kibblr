@@ -23,7 +23,10 @@ const NO_EVENTS: WithId<StockEvent>[] = [];
  * Per pet, the planned foods it last rated "refused" or "loved". Reads ratings
  * only for wet and pate products whose `ratedBy` includes an active pet.
  */
-export function useRatingSignals(products: readonly WithId<Product>[], pets: readonly WithId<Pet>[]): Signals {
+export function useRatingSignals(
+  products: readonly WithId<Product>[],
+  pets: readonly WithId<Pet>[],
+): { signals: Signals; ready: boolean } {
   const { householdId } = useSignedIn();
   const petIds = new Set(pets.map((p) => p.id));
   const productIds = products
@@ -36,7 +39,7 @@ export function useRatingSignals(products: readonly WithId<Product>[], pets: rea
     "Couldn't load ratings.",
   );
   const data = ratings.status === 'ready' ? ratings.data : null;
-  return useMemo(() => {
+  const signals = useMemo(() => {
     if (!data) {
       return NO_SIGNALS;
     }
@@ -55,6 +58,8 @@ export function useRatingSignals(products: readonly WithId<Product>[], pets: rea
     }
     return signals;
   }, [data]);
+  // An error counts as ready (with empty signals), so a failed read doesn't block the plan.
+  return { signals, ready: ratings.status !== 'loading' };
 }
 
 /**
@@ -70,8 +75,9 @@ export function useMealPlan() {
   const eventData = events.status === 'ready' ? events.data : NO_EVENTS;
   const allProducts = productData ?? NO_PRODUCTS;
   const pets = useMemo(() => (petData ? activePets(petData) : NO_PETS), [petData]);
-  const signals = useRatingSignals(allProducts, pets);
-  const ready = products.status === 'ready' && petsState.status === 'ready' && events.status === 'ready';
+  const { signals, ready: signalsReady } = useRatingSignals(allProducts, pets);
+  const ready =
+    products.status === 'ready' && petsState.status === 'ready' && events.status === 'ready' && signalsReady;
 
   const plan = useMemo(
     () =>
