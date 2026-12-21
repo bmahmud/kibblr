@@ -89,6 +89,9 @@ export type PlanInput = {
   days: number;
 };
 
+/** A loved food counts as this many times as overdue, so it comes up about twice as often (spec 8). */
+const LOVED_WEIGHT = 2;
+
 /** True when `product` can be planned for `petId` at all (ignoring stock left in the plan). */
 function eligible(product: PlanProduct, petId: string, refused: ReadonlySet<string> | undefined): boolean {
   return (
@@ -103,8 +106,8 @@ function eligible(product: PlanProduct, petId: string, refused: ReadonlySet<stri
 
 /**
  * The meal plan (spec section 8): per pet, today's remaining meals and then
- * `mealsPerDay` a day, rotating foods and never planning more than is on hand.
- * Deterministic for the same input.
+ * `mealsPerDay` a day, rotating foods (loved ones about twice as often) and
+ * never planning more than is on hand. Deterministic for the same input.
  */
 export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
   const feedings = standingFeedings(input.events);
@@ -114,7 +117,10 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
   type PetState = {
     pet: PlanPet;
     candidates: PlanProduct[];
-    lastEaten: Map<string, number>;
+    /** Meal number (counting this pet's past and planned meals) when each food was last eaten. */
+    lastMeal: Map<string, number>;
+    /** The number the next meal gets. */
+    nextMeal: number;
     portion: Map<string, number>;
     previous: string | null;
     eatenOnDay: Set<string>;
@@ -124,17 +130,18 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
 
   const states: PetState[] = input.pets.map((pet) => {
     const mine = feedings.filter((f) => f.petId === pet.id);
-    const lastEaten = new Map<string, number>();
+    const lastMeal = new Map<string, number>();
     const portion = new Map<string, number>();
-    for (const f of mine) {
-      lastEaten.set(f.productId, f.at.getTime());
+    mine.forEach((f, index) => {
+      lastMeal.set(f.productId, index);
       portion.set(f.productId, f.portion);
-    }
+    });
     const today = mine.filter((f) => f.at.getTime() >= todayStart);
     return {
       pet,
       candidates: input.products.filter((p) => eligible(p, pet.id, input.refused.get(pet.id))),
-      lastEaten,
+      lastMeal,
+      nextMeal: mine.length,
       portion,
       previous: mine.at(-1)?.productId ?? null,
       eatenOnDay: new Set(today.map((f) => f.productId)),
@@ -144,8 +151,6 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
   });
 
   const maxMeals = Math.max(0, ...input.pets.map((p) => p.mealsPerDay));
-  // Planned meals sort after every real feeding.
-  let clock = input.now.getTime();
 
   for (let day = 0; day < input.days; day++) {
     if (day > 0) {
@@ -160,13 +165,19 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
         }
         const loved = input.loved.get(state.pet.id);
         const portionOf = (id: string) => state.portion.get(id) ?? 1;
+        // How overdue a food is: meals since this pet last had it (never: Infinity), doubled when loved.
+        const overdue = (id: string) => {
+          const last = state.lastMeal.get(id);
+          const gap = last === undefined ? Infinity : state.nextMeal - last;
+          return loved?.has(id) ? gap * LOVED_WEIGHT : gap;
+        };
         const options = state.candidates.filter((p) => (stock.get(p.id) ?? 0) >= portionOf(p.id));
         options.sort(
           (a, b) =>
             Number(a.id === state.previous) - Number(b.id === state.previous) ||
             Number(state.eatenOnDay.has(a.id)) - Number(state.eatenOnDay.has(b.id)) ||
-            // Two never-eaten foods give -Infinity - -Infinity = NaN, which is falsy, so the next rule decides.
-            (state.lastEaten.get(a.id) ?? -Infinity) - (state.lastEaten.get(b.id) ?? -Infinity) ||
+            // Two never-eaten foods give Infinity - Infinity = NaN, which is falsy, so the next rule decides.
+            overdue(b.id) - overdue(a.id) ||
             Number(!loved?.has(a.id)) - Number(!loved?.has(b.id)) ||
             (stock.get(a.id) ?? 0) - (stock.get(b.id) ?? 0) ||
             a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
@@ -179,8 +190,8 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
         }
         const portion = portionOf(pick.id);
         stock.set(pick.id, roundCount((stock.get(pick.id) ?? 0) - portion));
-        clock += 1;
-        state.lastEaten.set(pick.id, clock);
+        state.lastMeal.set(pick.id, state.nextMeal);
+        state.nextMeal += 1;
         state.previous = pick.id;
         state.eatenOnDay.add(pick.id);
         state.slots.push({ day, meal, productId: pick.id, portion });

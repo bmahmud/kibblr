@@ -171,6 +171,21 @@ describe('planMeals', () => {
     expect(ids(plan.get('coco') ?? [])).toEqual(['c', 'b', 'a']);
   });
 
+  it('plans a loved food about twice as often, never twice in a row', () => {
+    const loved = new Map([['coco', new Set(['a'])]]);
+    const products = [food('a'), food('b'), food('c'), food('d')];
+    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 1 }], products, events: [], now: NOW, days: 12 });
+    expect(ids(plan.get('coco') ?? []).join('')).toBe('abcdabacdaba');
+  });
+
+  it('counts a loved food eaten before as twice as overdue', () => {
+    // a (loved) was 2 meals ago, b 3 meals ago: a's gap counts as 4, so it comes first.
+    const loved = new Map([['coco', new Set(['a'])]]);
+    const events = [fed('coco', 'b', 1, at(3, 8)), fed('coco', 'a', 1, at(2, 8)), fed('coco', 'c', 1, at(1, 8))];
+    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 1 }], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+    expect(ids(plan.get('coco') ?? [])).toEqual(['a']);
+  });
+
   it("uses the pet's last portion and plans stock by it", () => {
     const events = [fed('coco', 'a', 0.5, at(3, 8))];
     const plan = planMeals({ ...base, pets: [{ id: 'coco', mealsPerDay: 1 }], products: [food('a', { onHand: 1 })], events, now: NOW, days: 3 });
