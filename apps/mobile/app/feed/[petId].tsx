@@ -78,27 +78,27 @@ export default function FeedScreen() {
     }
     setError(undefined);
     setSaving(true);
-    const result = await actions.change(product.id, -portion, 'feeding', petId);
-    setSaving(false);
-    if (!result) return;
-    if (product.autoDeduct) {
-      // The alert is global, so it stays up after the sheet closes.
-      Alert.alert(
-        'Turn off auto-deduct?',
-        `${product.name} is also taken out of stock every day automatically. Turn that off so feedings aren't counted twice?`,
-        [
-          { text: 'Keep it', style: 'cancel' },
-          {
-            text: 'Turn off',
-            onPress: () =>
-              void updateProduct(householdId, product.id, { autoDeduct: false }).catch((e: unknown) =>
-                toast.show({ message: inventoryErrorMessage(e), tone: 'error' }),
-              ),
-          },
-        ],
-      );
-    }
+    const { id, name, autoDeduct } = product;
+    // Close the sheet first: a feeding that empties the food opens the rating sheet, and
+    // going back afterwards would close that one instead.
     router.back();
+    const result = await actions.change(id, -portion, 'feeding', petId);
+    if (!result || !autoDeduct) return;
+    // The alert is global, so it stays up after the sheet closes.
+    Alert.alert(
+      'Turn off auto-deduct?',
+      `${name} is also taken out of stock every day automatically. Turn that off so feedings aren't counted twice?`,
+      [
+        { text: 'Keep it', style: 'cancel' },
+        {
+          text: 'Turn off',
+          onPress: () =>
+            void updateProduct(householdId, id, { autoDeduct: false }).catch((e: unknown) =>
+              toast.show({ message: inventoryErrorMessage(e), tone: 'error' }),
+            ),
+        },
+      ],
+    );
   }
 
   return (
