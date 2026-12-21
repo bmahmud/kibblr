@@ -15,6 +15,8 @@ import type { StockChangeResult } from './stock';
  * Stock changes with the toast and Undo (spec section 6.10). Each action
  * resolves to the result, or null if it failed (the message already says why).
  *
+ * Undo of a feeding keeps its pet, so `mealsToday` can pair them (spec 8).
+ *
  * A use that empties a product, or is its first, then asks for a rating
  * (spec section 6.5).
  *
@@ -27,12 +29,13 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
   const show = notify ?? toast.show;
   const ctx = { householdId, uid: user.uid };
 
-  async function undo(result: StockChangeResult, method: EventMethod) {
+  async function undo(result: StockChangeResult, method: EventMethod, petId: string | null) {
     try {
       await applyStockChange(ctx, {
         productId: result.product.id,
         delta: undoDelta(result.change.applied),
         method,
+        petId,
         note: 'undo',
       });
       show({ message: `Undid the change to ${result.product.name}.` });
@@ -41,14 +44,14 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
     }
   }
 
-  async function run(write: () => Promise<StockChangeResult>, method: EventMethod) {
+  async function run(write: () => Promise<StockChangeResult>, method: EventMethod, petId: string | null = null) {
     try {
       const result = await write();
       const message = stockChangeMessage(result.change, result.product);
       show(
         result.eventId === null
           ? { message }
-          : { message, action: { label: 'Undo', onPress: () => void undo(result, method) } },
+          : { message, action: { label: 'Undo', onPress: () => void undo(result, method, petId) } },
       );
       // Undo comes through `undo` above, so it never prompts.
       void maybePromptRating(householdId, result, method);
@@ -60,9 +63,9 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
   }
 
   return {
-    /** Adds (positive) or removes (negative) packages. */
-    change: (productId: string, delta: number, method: EventMethod = 'manual') =>
-      run(() => applyStockChange(ctx, { productId, delta, method }), method),
+    /** Adds (positive) or removes (negative) packages; `petId` names who ate it (feeding). */
+    change: (productId: string, delta: number, method: EventMethod = 'manual', petId: string | null = null) =>
+      run(() => applyStockChange(ctx, { productId, delta, method, petId }), method, petId),
     setOnHand: (productId: string, target: number) => run(() => setOnHand(ctx, { productId, target }), 'manual'),
   };
 }
