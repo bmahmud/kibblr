@@ -33,6 +33,17 @@ describe('mealsToday', () => {
   });
 });
 
+describe('mealsToday edge cases', () => {
+  it('ignores an undo with no earlier feeding', () => {
+    expect(mealsToday([undo('coco', 'a', 1, at(0, 9))], 'coco', NOW)).toBe(0);
+  });
+
+  it('cancels a feeding even when the undo has the same time and is listed first', () => {
+    const t = at(0, 9);
+    expect(mealsToday([undo('coco', 'a', 1, t), fed('coco', 'a', 1, t)], 'coco', NOW)).toBe(0);
+  });
+});
+
 describe('lastPortion', () => {
   it("is the pet's latest portion of that product", () => {
     const events = [fed('coco', 'a', 1, at(2, 8)), fed('coco', 'a', 0.5, at(1, 8)), fed('milo', 'a', 2, at(0, 8))];
@@ -57,6 +68,7 @@ describe('isNewProduct', () => {
     expect(isNewProduct(product(0.1), NOW, new Set())).toBe(true);
     expect(isNewProduct(product(2.9), NOW, new Set())).toBe(true);
     expect(isNewProduct(product(3.1), NOW, new Set())).toBe(false);
+    expect(isNewProduct(product(3), NOW, new Set())).toBe(false);
   });
 
   it('stops being new once opened on this phone', () => {
@@ -167,5 +179,52 @@ describe('planMeals', () => {
       ['a', 0.5],
       [null, 1],
     ]);
+  });
+
+  it('still plans a food one pet refused for another pet', () => {
+    const refused = new Map([['coco', new Set(['a'])]]);
+    const plan = planMeals({
+      ...base,
+      refused,
+      pets: [{ id: 'coco', mealsPerDay: 1 }, { id: 'milo', mealsPerDay: 1 }],
+      products: [food('a')],
+      events: [],
+      now: NOW,
+      days: 1,
+    });
+    expect(ids(plan.get('coco') ?? [])).toEqual([null]);
+    expect(ids(plan.get('milo') ?? [])).toEqual(['a']);
+  });
+
+  it('leaves no day-0 slots once the pet has had all its meals', () => {
+    const events = [fed('coco', 'a', 1, at(0, 8)), fed('coco', 'b', 1, at(0, 12))];
+    const plan = planMeals({ ...base, pets: [coco], products: [food('a'), food('b')], events, now: NOW, days: 2 });
+    expect(plan.get('coco')?.filter((s) => s.day === 0)).toEqual([]);
+  });
+
+  it("brings back meal 1 on day 0 when today's only feeding is undone", () => {
+    const events = [fed('coco', 'a', 1, at(0, 8)), undo('coco', 'a', 1, at(0, 9))];
+    const plan = planMeals({ ...base, pets: [coco], products: [food('a'), food('b')], events, now: NOW, days: 1 });
+    expect(plan.get('coco')?.map((s) => [s.day, s.meal])).toEqual([
+      [0, 1],
+      [0, 2],
+    ]);
+  });
+
+  it('does not mutate its input and is deterministic', () => {
+    const input = {
+      ...base,
+      refused: new Map([['coco', new Set(['c'])]]),
+      loved: new Map([['coco', new Set(['b'])]]),
+      pets: [coco],
+      products: [food('a'), food('b'), food('c')],
+      events: [fed('coco', 'a', 1, at(1, 8))],
+      now: NOW,
+      days: 2,
+    };
+    const copy = structuredClone(input);
+    const first = planMeals(input);
+    expect(input).toEqual(copy);
+    expect(planMeals(input)).toEqual(first);
   });
 });

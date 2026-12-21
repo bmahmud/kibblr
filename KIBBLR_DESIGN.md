@@ -381,7 +381,7 @@ All functions are pure and unit-tested.
   - Days are local calendar days.
   - The mark moves to the start of today, not to now, so no fraction of a day is lost.
   - Turning auto-deduct on sets the mark to the start of today, so the first deduction comes tomorrow.
-- `planMeals({ pets, products, events, refusals, now, days: 7 })`: per pet, a list of meal slots (day, meal number, product id or null), for today's remaining meals and then `mealsPerDay` a day.
+- `planMeals({ pets, products, events, refused, loved, now, days: 7 })`: per pet, a list of meal slots (each slot is day, meal number, product id or null, portion), for today's remaining meals and then `mealsPerDay` a day.
   - Candidates for a pet: wet or pate, not archived, `onHand > 0`, verdict not `skip`, `petIds` empty or including the pet, and not refused by the pet.
   - Slots are filled in time order, pets interleaved, because they share stock. Each slot takes the candidate that is not the pet's previous meal, then not already eaten or planned that day, then least recently eaten or planned by that pet (never eaten first), then loved, then fewest left in the plan's stock, then name.
   - Each planned meal uses its portion (`lastPortion`, else 1) from a projected stock, so the plan never schedules more than I have. A slot with no candidate is `null` ("Nothing left to rotate", with a link to Shopping).

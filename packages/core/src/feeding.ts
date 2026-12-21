@@ -20,11 +20,12 @@ export type Feeding = { petId: string; productId: string; portion: number; at: D
  */
 export function standingFeedings(events: readonly FeedEvent[]): Feeding[] {
   const sorted = [...events]
-    .filter((e) => e.method === 'feeding' && e.petId !== null)
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    .filter((e): e is FeedEvent & { petId: string } => e.method === 'feeding' && e.petId !== null)
+    // Same instant: the feeding (remove) comes before its undo (add).
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || Number(b.type === 'remove') - Number(a.type === 'remove'));
   const standing: Feeding[] = [];
   for (const event of sorted) {
-    const petId = event.petId as string;
+    const petId = event.petId;
     if (event.type === 'remove') {
       standing.push({ petId, productId: event.productId, portion: -event.delta, at: event.createdAt });
     } else if (event.type === 'add' && event.note === 'undo') {
@@ -118,6 +119,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     previous: string | null;
     eatenOnDay: Set<string>;
     doneToday: number;
+    slots: MealSlot[];
   };
 
   const states: PetState[] = input.pets.map((pet) => {
@@ -137,10 +139,10 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
       previous: mine.at(-1)?.productId ?? null,
       eatenOnDay: new Set(today.map((f) => f.productId)),
       doneToday: today.length,
+      slots: [],
     };
   });
 
-  const plan = new Map<string, MealSlot[]>(input.pets.map((pet) => [pet.id, []]));
   const maxMeals = Math.max(0, ...input.pets.map((p) => p.mealsPerDay));
   // Planned meals sort after every real feeding.
   let clock = input.now.getTime();
@@ -163,6 +165,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
           (a, b) =>
             Number(a.id === state.previous) - Number(b.id === state.previous) ||
             Number(state.eatenOnDay.has(a.id)) - Number(state.eatenOnDay.has(b.id)) ||
+            // Two never-eaten foods give -Infinity - -Infinity = NaN, which is falsy, so the next rule decides.
             (state.lastEaten.get(a.id) ?? -Infinity) - (state.lastEaten.get(b.id) ?? -Infinity) ||
             Number(!loved?.has(a.id)) - Number(!loved?.has(b.id)) ||
             (stock.get(a.id) ?? 0) - (stock.get(b.id) ?? 0) ||
@@ -170,9 +173,8 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
             a.id.localeCompare(b.id),
         );
         const pick = options[0];
-        const slots = plan.get(state.pet.id) as MealSlot[];
         if (!pick) {
-          slots.push({ day, meal, productId: null, portion: 1 });
+          state.slots.push({ day, meal, productId: null, portion: 1 });
           continue;
         }
         const portion = portionOf(pick.id);
@@ -181,9 +183,9 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
         state.lastEaten.set(pick.id, clock);
         state.previous = pick.id;
         state.eatenOnDay.add(pick.id);
-        slots.push({ day, meal, productId: pick.id, portion });
+        state.slots.push({ day, meal, productId: pick.id, portion });
       }
     }
   }
-  return plan;
+  return new Map(states.map((state) => [state.pet.id, state.slots]));
 }
