@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lastPortion, mealsToday } from './feeding';
+import { isNewProduct, lastPortion, mealsToday, NEW_PRODUCT_DAYS } from './feeding';
 import type { FeedEvent } from './feeding';
 
 const NOW = new Date(2026, 11, 20, 18, 0);
@@ -46,5 +46,20 @@ describe('lastPortion', () => {
 
   it('is null without a feeding', () => {
     expect(lastPortion([], 'coco', 'a')).toBeNull();
+  });
+});
+
+describe('isNewProduct', () => {
+  const product = (daysAgo: number) => ({ id: 'p1', createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000) });
+
+  it('is new for 3 days after it was added', () => {
+    expect(NEW_PRODUCT_DAYS).toBe(3);
+    expect(isNewProduct(product(0.1), NOW, new Set())).toBe(true);
+    expect(isNewProduct(product(2.9), NOW, new Set())).toBe(true);
+    expect(isNewProduct(product(3.1), NOW, new Set())).toBe(false);
+  });
+
+  it('stops being new once opened on this phone', () => {
+    expect(isNewProduct(product(0.1), NOW, new Set(['p1']))).toBe(false);
   });
 });

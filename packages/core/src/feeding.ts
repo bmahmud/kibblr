@@ -50,3 +50,16 @@ export function lastPortion(events: readonly FeedEvent[], petId: string, product
   const mine = standingFeedings(events).filter((f) => f.petId === petId && f.productId === productId);
   return mine.at(-1)?.portion ?? null;
 }
+
+/** How long a product counts as new (spec 6.2). */
+export const NEW_PRODUCT_DAYS = 3;
+
+/** New: added in the last 3 days and not yet opened on this phone. */
+export function isNewProduct(
+  product: { id: string; createdAt: Date },
+  now: Date,
+  openedIds: ReadonlySet<string>,
+): boolean {
+  const age = now.getTime() - product.createdAt.getTime();
+  return age < NEW_PRODUCT_DAYS * 86_400_000 && !openedIds.has(product.id);
+}
