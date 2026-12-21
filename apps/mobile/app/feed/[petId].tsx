@@ -9,6 +9,7 @@ import { ProductImage } from '@/components/product-image';
 import { TextField } from '@/components/text-field';
 import { useToast } from '@/components/toast';
 import { useSignedIn } from '@/features/auth/auth-provider';
+import { useAutoDeductOffers } from '@/features/feeding/auto-deduct-offer-store';
 import { useMealPlan } from '@/features/feeding/hooks';
 import { mealName } from '@/features/feeding/meal-label';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
@@ -83,13 +84,13 @@ export default function FeedScreen() {
     // going back afterwards would close that one instead.
     router.back();
     const result = await actions.change(id, -portion, 'feeding', petId);
-    if (!result || !autoDeduct) return;
+    if (!result || !autoDeduct || useAutoDeductOffers.getState().declined.includes(id)) return;
     // The alert is global, so it stays up after the sheet closes.
     Alert.alert(
       'Turn off auto-deduct?',
       `${name} is also taken out of stock every day automatically. Turn that off so feedings aren't counted twice?`,
       [
-        { text: 'Keep it', style: 'cancel' },
+        { text: 'Keep it', style: 'cancel', onPress: () => useAutoDeductOffers.getState().decline(id) },
         {
           text: 'Turn off',
           onPress: () =>
