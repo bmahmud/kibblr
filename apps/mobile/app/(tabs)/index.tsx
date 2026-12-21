@@ -10,7 +10,7 @@ import { Chips } from '@/components/chips';
 import { EmptyState } from '@/components/empty-state';
 import { TextField } from '@/components/text-field';
 import { TabHeader } from '@/components/tab-header';
-import { useOpenedIds } from '@/features/feeding/opened-store';
+import { useOpenedHydrated, useOpenedIds } from '@/features/feeding/opened-store';
 import { TodayCard } from '@/features/feeding/today-card';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
@@ -38,6 +38,7 @@ export default function InventoryScreen() {
   const learned = rateOf(useLearnedRates());
   const actions = useStockActions();
   const openedIds = useOpenedIds();
+  const openedLoaded = useOpenedHydrated();
   const now = new Date();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -58,9 +59,10 @@ export default function InventoryScreen() {
     { query, category: category === 'all' ? null : category, petId },
     learned,
   );
+  // Nothing counts as new until the opened list has loaded, or opened products would flash NEW.
   // Work out which products are new once per render, not once per use.
   const newIds = new Set(
-    [...lowOrOut, ...ok].filter((item) => isNewProduct(item.product, now, openedIds)).map((item) => item.product.id),
+    [...lowOrOut, ...ok].filter((item) => openedLoaded && isNewProduct(item.product, now, openedIds)).map((item) => item.product.id),
   );
   const isNew = (item: { product: { id: string } }) => newIds.has(item.product.id);
   const fresh = [...lowOrOut, ...ok]

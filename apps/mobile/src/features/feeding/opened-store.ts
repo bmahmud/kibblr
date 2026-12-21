@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NEW_PRODUCT_DAYS } from '@kibblr/core';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -33,4 +33,12 @@ export const useOpenedProducts = create<OpenedState>()(
 export function useOpenedIds(): ReadonlySet<string> {
   const opened = useOpenedProducts((s) => s.opened);
   return useMemo(() => new Set(Object.keys(opened)), [opened]);
+}
+
+/** True once the opened list has been read from storage; before that `opened` is empty and would flash NEW badges. */
+export function useOpenedHydrated(): boolean {
+  return useSyncExternalStore(
+    (onChange) => useOpenedProducts.persist.onFinishHydration(onChange),
+    () => useOpenedProducts.persist.hasHydrated(),
+  );
 }
