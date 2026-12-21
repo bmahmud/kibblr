@@ -89,7 +89,7 @@ export function useMealPlan() {
   const plan = useMemo(
     () =>
       planMeals({
-        pets: pets.map((p) => ({ id: p.id, mealsPerDay: p.mealsPerDay })),
+        pets: pets.map((p) => ({ id: p.id, species: p.species, mealsPerDay: p.mealsPerDay })),
         products: allProducts,
         events: eventData,
         refused: signals.refused,

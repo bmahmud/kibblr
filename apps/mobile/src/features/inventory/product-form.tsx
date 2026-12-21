@@ -2,8 +2,10 @@ import {
   CATEGORIES,
   CONTAINERS,
   CONTAINER_LABELS,
+  PLANNED_CATEGORIES,
   defaultContainer,
   defaultSizeUnit,
+  nameLooksSeafood,
   validateProductForm,
 } from '@kibblr/core';
 import type {
@@ -15,7 +17,7 @@ import type {
   WeightUnit,
 } from '@kibblr/core';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Switch, Text, View } from 'react-native';
 
 import { AmountInput } from '@/components/amount-input';
 import { Button } from '@/components/button';
@@ -178,6 +180,24 @@ Barcode ${barcode}` : ''}
             options={pets.map((pet) => ({ value: pet.id, label: pet.name }))}
             selected={form.petIds}
             onChange={(petIds) => update({ petIds })}
+          />
+        </View>
+      ) : null}
+
+      {PLANNED_CATEGORIES.has(form.category) ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>Seafood</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>
+              Fish or shellfish. The meal plan suggests seafood first.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Seafood"
+            value={form.seafood ?? nameLooksSeafood(form.name)}
+            onValueChange={(seafood) => update({ seafood })}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            ios_backgroundColor={colors.border}
           />
         </View>
       ) : null}
