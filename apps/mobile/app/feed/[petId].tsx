@@ -1,4 +1,5 @@
 import { CONTAINER_LABELS, PLANNED_CATEGORIES, formatCount, lastPortion, mealsToday, parseNumber } from '@kibblr/core';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -79,6 +80,8 @@ export default function FeedScreen() {
     setError(undefined);
     setSaving(true);
     const { id, name, autoDeduct } = product;
+    // A feeding is the moment the app is for; mark it, even offline, before the write.
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // Close the sheet first: a feeding that empties the food opens the rating sheet, and
     // going back afterwards would close that one instead.
     router.back();
