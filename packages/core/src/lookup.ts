@@ -51,6 +51,7 @@ export function lookupFormInput(
       size: lookup.size ?? null,
       petIds: [],
       reorderUrl: null,
+      seafood: null,
     },
     preferred,
   );

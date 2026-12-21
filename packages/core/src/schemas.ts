@@ -93,6 +93,8 @@ export const productSchema = z.object({
   imageUrl: httpUrl.nullable(),
   /** My own photo of it; shown instead of `imageUrl` when set. */
   photo: photoSchema,
+  /** Seafood for the meal plan; null means "from the name" (spec 8). */
+  seafood: z.boolean().nullable().default(null),
   source: z.enum(['manual', 'lookup']),
   archived: z.boolean(),
   createdAt: timestamp,

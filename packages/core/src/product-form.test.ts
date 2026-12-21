@@ -15,6 +15,7 @@ const valid: ProductFormInput = {
   startingCount: '12',
   petIds: ['pet-1'],
   reorderUrl: '',
+  seafood: null,
 };
 
 describe('validateProductForm', () => {
@@ -29,6 +30,7 @@ describe('validateProductForm', () => {
         size: { amount: 85, unit: 'g' },
         petIds: ['pet-1'],
         reorderUrl: null,
+        seafood: null,
       },
       startingCount: 12,
     });
@@ -125,6 +127,13 @@ describe('validateProductForm', () => {
   });
 });
 
+describe('validateProductForm seafood', () => {
+  it('passes the seafood choice through', () => {
+    const result = validateProductForm({ ...valid, seafood: true });
+    expect(result.ok && result.fields.seafood).toBe(true);
+  });
+});
+
 describe('newProductDraft', () => {
   it('fills the spec defaults, and parses as a product once stock and timestamps are set', () => {
     const result = validateProductForm(valid);
@@ -145,6 +154,7 @@ describe('newProductDraft', () => {
       reorderUrl: null,
       imageUrl: null,
       photo: null,
+      seafood: null,
       source: 'manual',
       archived: false,
     });
@@ -192,6 +202,7 @@ describe('productFormValues', () => {
           size: { amount: 7257, unit: 'g' },
           petIds: ['pet-1'],
           reorderUrl: 'https://chewy.com/kibble',
+          seafood: true,
         },
         'lb',
       ),
@@ -206,12 +217,13 @@ describe('productFormValues', () => {
       startingCount: '',
       petIds: ['pet-1'],
       reorderUrl: 'https://chewy.com/kibble',
+      seafood: true,
     });
   });
 
   it("leaves the size blank and starts on the container's default unit when there is none", () => {
     const values = productFormValues(
-      { name: 'Pate', brand: '', category: 'pate', container: 'can', size: null, petIds: [], reorderUrl: null },
+      { name: 'Pate', brand: '', category: 'pate', container: 'can', size: null, petIds: [], reorderUrl: null, seafood: null },
       'kg',
     );
     expect(values.sizeValue).toBe('');
@@ -227,7 +239,7 @@ describe('productFormValues', () => {
     ] as const) {
       for (const preferred of ['lb', 'kg'] as const) {
         const values = productFormValues(
-          { name: 'X', brand: '', category: 'wet', container: 'can', size, petIds: [], reorderUrl: null },
+          { name: 'X', brand: '', category: 'wet', container: 'can', size, petIds: [], reorderUrl: null, seafood: null },
           preferred,
         );
         const result = validateProductForm(values);
