@@ -18,6 +18,7 @@ import { TodayCard } from '@/features/feeding/today-card';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
 import { InventoryRow } from '@/features/inventory/inventory-row';
+import { LowStockFold } from '@/features/inventory/low-stock-fold';
 import { StockSummary } from '@/features/inventory/stock-summary';
 import { useStockActions } from '@/features/inventory/use-stock-actions';
 import { usePets } from '@/features/pets/hooks';
@@ -47,6 +48,7 @@ export default function InventoryScreen() {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const pets = usePets();
   const [petFilter, setPetFilter] = useState<string>('all');
+  const [lowOpen, setLowOpen] = useState(false);
 
   const allPets = pets.status === 'ready' ? pets.data : [];
   const filterPets = activePets(allPets);
@@ -73,11 +75,19 @@ export default function InventoryScreen() {
     .sort((a, b) => b.product.createdAt.getTime() - a.product.createdAt.getTime());
   const lowOrOutRest = lowOrOut.filter((item) => !isNew(item));
   const okRest = ok.filter((item) => !isNew(item));
+  const filtered = query.trim() !== '' || category !== 'all' || petId !== null;
+  // Low / Out is folded into one row until opened; a search or filter always shows its matches.
+  const lowShown = lowOpen || filtered;
   const sections = [
-    { title: `New · ${fresh.length}`, data: fresh },
-    { title: `Low / Out · ${lowOrOutRest.length}`, data: lowOrOutRest },
-    { title: `In stock · ${okRest.length}`, data: okRest },
-  ].filter((section) => section.data.length > 0);
+    { kind: 'new' as const, title: `New · ${fresh.length}`, data: fresh, count: fresh.length },
+    {
+      kind: 'low' as const,
+      title: `Low / Out · ${lowOrOutRest.length}`,
+      data: lowShown ? lowOrOutRest : [],
+      count: lowOrOutRest.length,
+    },
+    { kind: 'ok' as const, title: `In stock · ${okRest.length}`, data: okRest, count: okRest.length },
+  ].filter((section) => section.count > 0);
 
   const header = (
     <View
@@ -127,8 +137,7 @@ export default function InventoryScreen() {
           <StockSummary
             products={[...lowOrOut, ...ok].map((item) => item.product)}
             unit={settings.preferredWeightUnit}
-            filtered={query.trim() !== '' || category !== 'all' || petId !== null}
-            lowCount={lowOrOut.length}
+            filtered={filtered}
           />
           <TextField
             label="Search"
@@ -182,11 +191,20 @@ export default function InventoryScreen() {
       ListHeaderComponent={header}
       ListEmptyComponent={empty()}
       stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => (
-        <SectionLabel style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
-          {section.title}
-        </SectionLabel>
-      )}
+      renderSectionHeader={({ section }) =>
+        section.kind === 'low' && !filtered ? (
+          <LowStockFold
+            outCount={lowOrOutRest.filter((item) => item.status === 'out').length}
+            lowCount={lowOrOutRest.filter((item) => item.status === 'low').length}
+            open={lowOpen}
+            onToggle={() => setLowOpen((open) => !open)}
+          />
+        ) : (
+          <SectionLabel style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
+            {section.title}
+          </SectionLabel>
+        )
+      }
       renderItem={({ item }) => (
         <InventoryRow
           product={item.product}

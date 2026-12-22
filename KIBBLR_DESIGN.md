@@ -246,12 +246,13 @@ Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** b
 ### 6.2 Inventory (home)
 - **Today** card at the top (section 6.11): a photo of each active pet with its next suggested meal, a **Fed** button and "1 of 2" meals done today, plus a link to the **7-day plan**. Tapping a photo filters the list by that pet (tap again for all); the photos replace the pet filter chips. With no pets it says "Add your pets to plan meals".
 - List of non-archived products grouped by status: **New**, **Low / Out**, **OK**.
+- **Low / Out** is folded into one row ("1 out · 3 running low") that opens the list in place; it starts closed each launch. While a search, category or pet filter is on, the group shows its matches open, so search never hides a product.
 - **New**: a product is new for 3 days after `createdAt`, or until I open it on this phone (opened ids are kept on the phone, like the theme). New products get a NEW badge and their own section at the top; their low or out badge still shows. `isNewProduct` in `packages/core`.
 - Each row: name, brand and size (e.g. "Fancy Feast · 3 oz can"), on-hand count (e.g. "12 cans"), runway ("~9 days" when `dailyUsage` is known), verdict badge, pet avatars.
 - Search and filter by pet and category.
 - Row swipe: quick **-** (use) and **+** (add) one package.
 - Pull to refresh is unnecessary (live snapshots) but harmless.
-- **In stock summary** at the top: packages on hand by container ("18 cans · 2 bags", since cans and bags don't add up), plus total weight and volume from package sizes ("About 25.3 lb in all"; "At least" when some products have no size). It follows the search and filters. `stockTotals` in `packages/core`.
+- **In stock summary**: one line above the search, packages on hand by container ("18 cans · 2 bags", since cans and bags don't add up), plus total weight and volume from package sizes ("about 25.3 lb"; "at least" when some products have no size). It follows the search and filters. `stockTotals` in `packages/core`.
 
 ### 6.3 Scanner (`scan.tsx`)
 - Full-screen camera, `barcodeScannerSettings.barcodeTypes: ['ean13','ean8','upc_a','upc_e']`.
