@@ -90,6 +90,16 @@ function RootStack() {
             sheetGrabberVisible: true,
           }}
         />
+        <Stack.Screen
+          name="feed/[petId]"
+          options={{
+            presentation: 'formSheet',
+            headerShown: false,
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+          }}
+        />
+        <Stack.Screen name="plan" options={{ title: 'Meal plan' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />

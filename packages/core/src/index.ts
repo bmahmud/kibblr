@@ -88,6 +88,16 @@ export type { BarcodeLookup, LookupSource } from './lookup';
 
 export { PET_NAME_MAX, SPECIES_LABELS, activePets, newPetDraft, petDeletePlan, petFoods, petInitials, validatePetForm } from './pets';
 export type { PetDraft, PetFields, PetFormResult } from './pets';
+export {
+  NEW_PRODUCT_DAYS,
+  PLANNED_CATEGORIES,
+  isNewProduct,
+  lastPortion,
+  mealsToday,
+  planMeals,
+  standingFeedings,
+} from './feeding';
+export type { FeedEvent, Feeding, MealSlot, PlanInput, PlanPet, PlanProduct } from './feeding';
 
 export {
   NOTE_MAX,

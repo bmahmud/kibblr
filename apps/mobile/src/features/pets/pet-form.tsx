@@ -19,6 +19,7 @@ const PHOTO_ERRORS = {
 } as const;
 
 const SPECIES_OPTIONS = SPECIES.map((value) => ({ value, label: `${SPECIES_ICONS[value]} ${SPECIES_LABELS[value]}` }));
+const MEAL_OPTIONS = (['1', '2', '3', '4'] as const).map((value) => ({ value, label: value }));
 
 type Props = {
   initial: PetFields;
@@ -163,6 +164,15 @@ export function PetForm({ initial, submitLabel, onSubmit }: Props) {
           options={SPECIES_OPTIONS}
           selected={form.species}
           onSelect={(species) => setForm((current) => ({ ...current, species }))}
+        />
+      </View>
+      <View style={{ gap: spacing.xs }}>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>Meals a day</Text>
+        <Chips
+          label="Meals a day"
+          options={MEAL_OPTIONS}
+          selected={MEAL_OPTIONS.find((option) => option.value === String(form.mealsPerDay))?.value ?? null}
+          onSelect={(value) => setForm((current) => ({ ...current, mealsPerDay: Number(value) }))}
         />
       </View>
       <Button label={submitLabel} onPress={() => void submit()} busy={saving} />

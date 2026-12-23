@@ -53,6 +53,41 @@ export function watchRatings(
 }
 
 /**
+ * Live latest ratings of several products, at most `max` each (meal plan
+ * refusals, spec 6.11). Calls `onNext` with every product's list each time
+ * one changes, once all of them have reported. Returns one function that
+ * stops them all.
+ */
+export function watchRatingsOf(
+  householdId: string,
+  productIds: readonly string[],
+  max: number,
+  onNext: (byProduct: Map<string, WithId<Rating>[]>) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const byProduct = new Map<string, WithId<Rating>[]>();
+  if (productIds.length === 0) {
+    onNext(byProduct);
+    return () => {};
+  }
+  const stops = productIds.map((productId) =>
+    watchRatings(
+      householdId,
+      productId,
+      { max },
+      (ratings) => {
+        byProduct.set(productId, ratings);
+        if (byProduct.size === productIds.length) {
+          onNext(new Map(byProduct));
+        }
+      },
+      onError,
+    ),
+  );
+  return () => stops.forEach((stop) => stop());
+}
+
+/**
  * Saves a rating and adds the pet to the product's `ratedBy` in one batch, so
  * the pet's page lists the product even when the pet isn't in `petIds`.
  */

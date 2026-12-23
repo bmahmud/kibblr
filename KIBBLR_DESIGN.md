@@ -105,6 +105,8 @@ kibblr/
 - **Event**: immutable ledger entry for every stock change. History and consumption-rate learning are built on it.
 - **Rating**: a pet's reaction to a product (loved / ok / refused) with an optional comment.
 - **Verdict**: my explicit decision on a product: `reorder`, `skip`, or `undecided`. Ratings inform it; I set it.
+- **Feeding**: a `remove` event with method `feeding` and the pet who ate it. Logging one is the use of that food.
+- **Meal plan**: suggested wet meals for each pet for today and the next 6 days, worked out from the feedings so it never repeats a food when there is another choice. Computed, never stored.
 
 ---
 
@@ -129,6 +131,7 @@ households/{hid}/pets/{petId}
   name: string
   species: 'cat' | 'dog' | 'other'
   photo: string | null                 # 256 px JPEG data URI, at most 200 000 chars
+  mealsPerDay: number                  # 1-4, default 2; missing on older pets reads as 2
   archived: boolean
   createdAt: Timestamp
 
@@ -240,7 +243,9 @@ Write rules tests with the emulator: non-member denied, member allowed, event up
 Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** button on Inventory opens the scanner modal. Product detail and History are pushed screens.
 
 ### 6.2 Inventory (home)
-- List of non-archived products grouped by status: **Low / Out**, **OK**.
+- **Today** card at the top (section 6.11): a photo of each active pet with its next suggested meal, a **Fed** button and "1 of 2" meals done today, plus a link to the **7-day plan**. Tapping a photo filters the list by that pet (tap again for all); the photos replace the pet filter chips. With no pets it says "Add your pets to plan meals".
+- List of non-archived products grouped by status: **New**, **Low / Out**, **OK**.
+- **New**: a product is new for 3 days after `createdAt`, or until I open it on this phone (opened ids are kept on the phone, like the theme). New products get a NEW badge and their own section at the top; their low or out badge still shows. `isNewProduct` in `packages/core`.
 - Each row: name, brand and size (e.g. "Fancy Feast · 3 oz can"), on-hand count (e.g. "12 cans"), runway ("~9 days" when `dailyUsage` is known), verdict badge, pet avatars.
 - Search and filter by pet and category.
 - Row swipe: quick **-** (use) and **+** (add) one package.
@@ -256,7 +261,7 @@ Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** b
   1. Query `products` where `barcode == code` and `archived == false`.
   2. **Found + Add mode:** `applyStockChange(+1 * multiplier, method: 'scan')`. Show a toast: "Added 1 can of Salmon Feast. Undo". Multiplier chip row (x1, x2, x12, custom) stays on screen.
   3. **Found + Use mode:** default action removes one `dailyUsage` day if known, otherwise opens a quick sheet: `1/4 | 1/2 | 1 package | custom`. Applies with `method: 'scan'` and shows Undo.
-  4. **Not found:** call the Worker (section 7). On hit, open **New product** prefilled; on miss, open it empty with only the barcode filled. After save, apply the pending add if the mode was Add.
+  4. **Not found:** call the Worker (section 7). On hit, open **New product** prefilled; on miss, open it empty with only the barcode filled. After save, apply the pending add if the mode was Add. The toast for a new product has a **View** button that opens it, whether the product was added by scan or by hand.
   5. **Use mode + not found:** tell me this barcode is not in inventory; offer to create it.
 - If the Worker is unreachable, fall through to the empty manual form. Scanning must never be blocked by the network.
 
@@ -279,7 +284,7 @@ Prompt "How did {pet} like it?" at two moments, both dismissible and never block
 Prompt has three reaction buttons, an optional comment, and a Reorder / Skip / Undecided chip row.
 - "First used" means the change is the product's first `remove` event in the ledger. Any use counts (scanner, product detail, swipe); `auto` and Undo never prompt.
 - Each prompt shows at most once per product per app session, as a sheet over whatever is open (the scanner included).
-- It asks about the product's `petIds`, or every active pet when none are set, with a chip to pick between them.
+- It asks about the product's `petIds`, or every active pet when none are set, with a chip to pick between them. After a feeding it preselects the pet that was fed.
 
 ### 6.6 Shopping tab
 - Products that are low/out **and** verdict is not `skip`, sorted by runway.
@@ -290,6 +295,7 @@ Prompt has three reaction buttons, an optional comment, and a Reorder / Skip / U
 ### 6.7 Pets
 CRUD for pets. **Archive** hides a pet and keeps its ratings; **Delete** (asks first, needs a connection) removes the pet, its ratings and its tag on products. History entries keep the old `petId` and show no name. Per-pet view lists products they eat and their ratings.
 - "Products they eat" means the product's `petIds` or `ratedBy` includes the pet, so a rating always shows on the pet's page.
+- **Meals a day** (1-4, default 2) in the pet form, for the meal plan.
 - A pet can have a photo, taken or picked and cropped square. It is stored on the pet document as a small JPEG (no Cloud Storage), and shown wherever the pet appears.
 
 ### 6.8 Settings
@@ -303,7 +309,7 @@ Notification toggle and hour, default low-stock days, weight unit, sign out, del
 - **Appearance** (System / Light / Dark) and **Color theme** (Kibble, Ocean, Sage, Berry; each tints backgrounds and the accent, in light and dark). Saved per phone, not per household. Built ahead of Phase 7.
 
 ### 6.9 History
-Chronological events with filter by product and pet; each row shows delta, method, and note.
+Chronological events with filter by product and pet; each row shows delta, method, and note. A feeding row also names the pet ("Feeding · Coco"); archived pets keep their name, and a deleted pet shows nothing.
 - Few events name a pet, so the pet filter also keeps events for the foods the pet eats or has rated.
 
 ### 6.10 UX rules
@@ -314,6 +320,16 @@ Chronological events with filter by product and pet; each row shows delta, metho
 - Offline: the Firestore JS SDK in React Native uses an in-memory cache only, so writes made offline are queued while the app stays open but are lost if the app is killed. Show a small "Offline" banner when `NetInfo` reports no connection.
   - The banner is on every tab and on the scanner.
   - Stock changes are transactions, which need the server and fail offline rather than queue, so there are no pending writes to warn about. The banner says stock changes need a connection.
+
+### 6.11 Feeding and meal plan
+- **Fed** (from the Today card or a meal in the plan) opens a sheet (`app/feed/[petId].tsx`) with the suggested food picked. I can pick another wet or pate food instead, and a portion: 1/2, 1 or custom packages, defaulting to that pet's last portion of that food (`lastPortion`), else 1.
+- **Log** calls `applyStockChange(-portion, method: 'feeding', petId)` through `useStockActions`, so it has Undo and can open the rating prompt like any use.
+- If the food has auto-deduct on, the sheet offers to turn it off for that food, so it is not counted twice. The offer is made once per food on this phone: answering "Keep it" is remembered and it is not asked again.
+- Two pets sharing one can: log 1/2 for each.
+- **Meals today** (`mealsToday`): feedings for the pet since the start of today, less their undos, against its `mealsPerDay`.
+- **7-day plan** (`app/plan.tsx`): each day with every pet's planned meals; tapping one opens the Fed sheet with that food. Only wet and pate are planned; dry food, treats and supplements keep their daily amount or auto-deduct.
+- The plan is worked out by `planMeals` (section 8) from the same 30 days of events the learned rate uses, so it is never stale. It is not stored and has no swap; logging a different food replans.
+- A pet's refusals come from the latest rating of each food whose `ratedBy` includes it.
 
 ---
 
@@ -365,6 +381,13 @@ All functions are pure and unit-tested.
   - Days are local calendar days.
   - The mark moves to the start of today, not to now, so no fraction of a day is lost.
   - Turning auto-deduct on sets the mark to the start of today, so the first deduction comes tomorrow.
+- `planMeals({ pets, products, events, refused, loved, now, days: 7 })`: per pet, a list of meal slots (each slot is day, meal number, product id or null, portion), for today's remaining meals and then `mealsPerDay` a day.
+  - Candidates for a pet: wet or pate, not archived, `onHand > 0`, verdict not `skip`, `petIds` empty or including the pet, and not refused by the pet.
+  - Slots are filled in time order, pets interleaved, because they share stock. Each slot takes the candidate that is not the pet's previous meal, then not already eaten or planned that day, then the most overdue: meals since that pet last had it, counting planned meals (never eaten first), doubled for a food it loved, so loved foods come up about twice as often; then loved, then fewest left in the plan's stock, then name.
+  - Each planned meal uses its portion (`lastPortion`, else 1) from a projected stock, so the plan never schedules more than I have. A slot with no candidate is `null` ("Nothing left to rotate", with a link to Shopping).
+  - Deterministic for the same input.
+- `mealsToday(events, petId, now)` and `lastPortion(events, petId, productId)` for the Fed sheet and Today card; undos (an `add` with note `"undo"` and method `feeding`) cancel the feeding they undo.
+- `isNewProduct(product, now, openedIds)`: `createdAt` within 3 days and not opened.
 - Package counts: format with container plurals ("1 can", "12 cans", "1.5 bags"); round to hundredths when stored.
 - Size units (lb, oz, kg, g, cup, fl oz, ml) with parse/format helpers: stored as whole g/ml, displayed with one decimal.
 

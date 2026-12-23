@@ -54,20 +54,25 @@ export function useEvents(options: { productId?: string | null; max: number }) {
   );
 }
 
+/** The household's events from the last 30 days, live (learned rates and feeding). */
+export function useRecentEvents() {
+  const { householdId } = useSignedIn();
+  const today = startOfLocalDay(new Date());
+  const since = new Date(today.getTime() - LEARN_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  return useSubscription<WithId<StockEvent>[]>(
+    `recentEvents:${householdId}:${String(today.getTime())}`,
+    (onNext, onError) => watchRecentEvents(householdId, since, onNext, onError),
+    "Couldn't load recent use.",
+  );
+}
+
 /**
  * Packages a day learned from the last 30 days of use, by product (spec
  * section 8). One household-wide listener; the window moves once a day.
  * Empty while loading, so screens fall back to the daily usage I set.
  */
 export function useLearnedRates(): ReadonlyMap<string, number> {
-  const { householdId } = useSignedIn();
-  const today = startOfLocalDay(new Date());
-  const since = new Date(today.getTime() - LEARN_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  const events = useSubscription<WithId<StockEvent>[]>(
-    `recentEvents:${householdId}:${String(today.getTime())}`,
-    (onNext, onError) => watchRecentEvents(householdId, since, onNext, onError),
-    "Couldn't load recent use.",
-  );
+  const events = useRecentEvents();
   const data = events.status === 'ready' ? events.data : null;
   // A new map only when the events change, so effects that depend on it don't rerun every render.
   return useMemo(() => (data ? learnedRates(data, new Date()) : NO_RATES), [data]);

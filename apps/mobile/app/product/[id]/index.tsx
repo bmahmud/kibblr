@@ -12,7 +12,7 @@ import {
 import type { Product, WithId } from '@kibblr/core';
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -35,6 +35,7 @@ import { TextField } from '@/components/text-field';
 import { useToast } from '@/components/toast';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { useSignedIn } from '@/features/auth/auth-provider';
+import { useOpenedProducts } from '@/features/feeding/opened-store';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { EventRow } from '@/features/inventory/event-row';
 import { useEvents, useHouseholdSettings, useLearnedRates, useProduct } from '@/features/inventory/hooks';
@@ -42,6 +43,7 @@ import { scheduleProductDelete } from '@/features/inventory/pending-delete';
 import { UsageSection } from '@/features/inventory/usage-section';
 import { useStockActions } from '@/features/inventory/use-stock-actions';
 import { PRODUCT_PHOTO_SIZE, askPhotoAction, pickPhoto } from '@/features/photos/pick-photo';
+import { usePets } from '@/features/pets/hooks';
 import { FeedbackSection } from '@/features/ratings/feedback-section';
 import { setProductArchived, updateProduct } from '@/firebase/repositories/products';
 import { useTheme } from '@/theme';
@@ -77,11 +79,18 @@ export default function ProductDetailScreen() {
 function ProductDetail({ product }: { product: WithId<Product> }) {
   const { colors, radius, spacing, typography, touchTarget } = useTheme();
   const { householdId } = useSignedIn();
+  const markOpened = useOpenedProducts((s) => s.markOpened);
+  // Braces matter: the store's persisted set returns a Promise, and an effect must return nothing or a cleanup.
+  useEffect(() => {
+    markOpened(product.id);
+  }, [markOpened, product.id]);
   const settings = useHouseholdSettings();
   const unit = settings.preferredWeightUnit;
   const actions = useStockActions();
   const toast = useToast();
   const events = useEvents({ productId: product.id, max: 20 });
+  const pets = usePets();
+  const petNames = new Map(pets.status === 'ready' ? pets.data.map((pet) => [pet.id, pet.name]) : []);
   const learned = useLearnedRates().get(product.id) ?? null;
   const runway = runwayDays(product, learned);
   const usage = usageFormValues(product);
@@ -374,7 +383,14 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             <Text style={[typography.body, { color: colors.textMuted }]}>No changes yet. Add or use some above.</Text>
           ) : null}
           {events.status === 'ready'
-            ? events.data.map((event) => <EventRow key={event.id} event={event} container={product.container} />)
+            ? events.data.map((event) => (
+                <EventRow
+                  key={event.id}
+                  event={event}
+                  container={product.container}
+                  petName={event.petId ? petNames.get(event.petId) : undefined}
+                />
+              ))
             : null}
           <NavLink href={{ pathname: '/history', params: { productId: product.id } }} label="Full history" />
         </View>

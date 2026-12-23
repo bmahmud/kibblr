@@ -1,4 +1,4 @@
-import { CATEGORIES, activePets, groupInventory, runwayDays } from '@kibblr/core';
+import { CATEGORIES, activePets, groupInventory, isNewProduct, runwayDays } from '@kibblr/core';
 import type { Category } from '@kibblr/core';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
@@ -10,6 +10,8 @@ import { Chips } from '@/components/chips';
 import { EmptyState } from '@/components/empty-state';
 import { TextField } from '@/components/text-field';
 import { TabHeader } from '@/components/tab-header';
+import { useOpenedHydrated, useOpenedIds } from '@/features/feeding/opened-store';
+import { TodayCard } from '@/features/feeding/today-card';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
 import { InventoryRow } from '@/features/inventory/inventory-row';
@@ -35,6 +37,9 @@ export default function InventoryScreen() {
   const settings = useHouseholdSettings();
   const learned = rateOf(useLearnedRates());
   const actions = useStockActions();
+  const openedIds = useOpenedIds();
+  const openedLoaded = useOpenedHydrated();
+  const now = new Date();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const pets = usePets();
@@ -54,9 +59,21 @@ export default function InventoryScreen() {
     { query, category: category === 'all' ? null : category, petId },
     learned,
   );
+  // Nothing counts as new until the opened list has loaded, or opened products would flash NEW.
+  // Work out which products are new once per render, not once per use.
+  const newIds = new Set(
+    [...lowOrOut, ...ok].filter((item) => openedLoaded && isNewProduct(item.product, now, openedIds)).map((item) => item.product.id),
+  );
+  const isNew = (item: { product: { id: string } }) => newIds.has(item.product.id);
+  const fresh = [...lowOrOut, ...ok]
+    .filter(isNew)
+    .sort((a, b) => b.product.createdAt.getTime() - a.product.createdAt.getTime());
+  const lowOrOutRest = lowOrOut.filter((item) => !isNew(item));
+  const okRest = ok.filter((item) => !isNew(item));
   const sections = [
-    { title: `Low / Out · ${lowOrOut.length}`, data: lowOrOut },
-    { title: `In stock · ${ok.length}`, data: ok },
+    { title: `New · ${fresh.length}`, data: fresh },
+    { title: `Low / Out · ${lowOrOutRest.length}`, data: lowOrOutRest },
+    { title: `In stock · ${okRest.length}`, data: okRest },
   ].filter((section) => section.data.length > 0);
 
   const header = (
@@ -95,6 +112,7 @@ export default function InventoryScreen() {
           </Pressable>
         </Link>
       </TabHeader>
+      <TodayCard selectedPetId={petId} onSelectPet={(id) => setPetFilter(id ?? 'all')} />
       {all.length > 0 ? (
         <>
           <StockSummary
@@ -114,18 +132,6 @@ export default function InventoryScreen() {
             returnKeyType="search"
           />
           <Chips label="Category" options={CATEGORY_FILTERS} selected={category} onSelect={setCategory} scroll />
-          {filterPets.length > 0 ? (
-            <Chips
-              label="Pet"
-              options={[
-                { value: 'all', label: 'All pets' },
-                ...filterPets.map((pet) => ({ value: pet.id, label: pet.name })),
-              ]}
-              selected={petId ?? 'all'}
-              onSelect={setPetFilter}
-              scroll
-            />
-          ) : null}
         </>
       ) : null}
     </View>
@@ -190,6 +196,7 @@ export default function InventoryScreen() {
           status={item.status}
           runway={runwayDays(item.product, learned(item.product))}
           unit={settings.preferredWeightUnit}
+          isNew={isNew(item)}
           pets={item.product.petIds.flatMap((id) => {
             const pet = petsById.get(id);
             return pet ? [pet] : [];

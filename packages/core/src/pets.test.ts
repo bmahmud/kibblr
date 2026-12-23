@@ -5,18 +5,18 @@ import { PHOTO_MAX, petSchema } from './schemas';
 
 describe('validatePetForm', () => {
   it('trims the name and keeps the species', () => {
-    expect(validatePetForm({ name: '  Miso ', species: 'cat', photo: null })).toEqual({
+    expect(validatePetForm({ name: '  Miso ', species: 'cat', photo: null, mealsPerDay: 2 })).toEqual({
       ok: true,
-      fields: { name: 'Miso', species: 'cat', photo: null },
+      fields: { name: 'Miso', species: 'cat', photo: null, mealsPerDay: 2 },
     });
   });
 
   it('requires a name of at most 40 characters', () => {
-    expect(validatePetForm({ name: '  ', species: 'dog', photo: null })).toEqual({
+    expect(validatePetForm({ name: '  ', species: 'dog', photo: null, mealsPerDay: 2 })).toEqual({
       ok: false,
       errors: { name: 'Enter a name.' },
     });
-    expect(validatePetForm({ name: 'x'.repeat(41), species: 'dog', photo: null })).toEqual({
+    expect(validatePetForm({ name: 'x'.repeat(41), species: 'dog', photo: null, mealsPerDay: 2 })).toEqual({
       ok: false,
       errors: { name: 'Keep the name under 40 characters.' },
     });
@@ -24,17 +24,17 @@ describe('validatePetForm', () => {
 
   it('keeps the photo', () => {
     const photo = 'data:image/jpeg;base64,AAAA';
-    expect(validatePetForm({ name: 'Miso', species: 'cat', photo })).toEqual({
+    expect(validatePetForm({ name: 'Miso', species: 'cat', photo, mealsPerDay: 2 })).toEqual({
       ok: true,
-      fields: { name: 'Miso', species: 'cat', photo },
+      fields: { name: 'Miso', species: 'cat', photo, mealsPerDay: 2 },
     });
   });
 });
 
 describe('newPetDraft', () => {
   it('is a valid pet once it has a timestamp', () => {
-    const draft = newPetDraft({ name: 'Miso', species: 'cat', photo: null });
-    expect(draft).toEqual({ name: 'Miso', species: 'cat', photo: null, archived: false });
+    const draft = newPetDraft({ name: 'Miso', species: 'cat', photo: null, mealsPerDay: 2 });
+    expect(draft).toEqual({ name: 'Miso', species: 'cat', photo: null, mealsPerDay: 2, archived: false });
     expect(petSchema.safeParse({ ...draft, createdAt: new Date() }).success).toBe(true);
   });
 });
@@ -51,6 +51,27 @@ describe('petSchema photo', () => {
     expect(petSchema.safeParse({ ...pet, photo: 'https://example.com/miso.jpg' }).success).toBe(false);
     const huge = 'data:image/jpeg;base64,' + 'A'.repeat(PHOTO_MAX);
     expect(petSchema.safeParse({ ...pet, photo: huge }).success).toBe(false);
+  });
+});
+
+describe('petSchema mealsPerDay', () => {
+  it('reads a pet saved without it as 2 meals', () => {
+    const parsed = petSchema.parse({ name: 'Miso', species: 'cat', photo: null, archived: false, createdAt: new Date() });
+    expect(parsed.mealsPerDay).toBe(2);
+  });
+
+  it('allows 1 to 4', () => {
+    const pet = { name: 'Miso', species: 'cat', photo: null, archived: false, createdAt: new Date() };
+    expect(petSchema.safeParse({ ...pet, mealsPerDay: 0 }).success).toBe(false);
+    expect(petSchema.safeParse({ ...pet, mealsPerDay: 4 }).success).toBe(true);
+    expect(petSchema.safeParse({ ...pet, mealsPerDay: 5 }).success).toBe(false);
+  });
+});
+
+it('validatePetForm keeps meals a day', () => {
+  expect(validatePetForm({ name: 'Miso', species: 'cat', photo: null, mealsPerDay: 3 })).toEqual({
+    ok: true,
+    fields: { name: 'Miso', species: 'cat', photo: null, mealsPerDay: 3 },
   });
 });
 
