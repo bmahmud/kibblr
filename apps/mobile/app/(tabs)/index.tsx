@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { EmptyState } from '@/components/empty-state';
+import { PatternBackground } from '@/components/pattern-background';
 import { PressableScale } from '@/components/pressable-scale';
 import { SectionLabel } from '@/components/section-label';
 import { TextField } from '@/components/text-field';
@@ -94,7 +95,6 @@ export default function InventoryScreen() {
       style={{
         padding: spacing.lg,
         gap: spacing.md,
-        backgroundColor: colors.background,
       }}>
       <TabHeader title="Inventory">
         <PressableScale
@@ -176,50 +176,52 @@ export default function InventoryScreen() {
   }
 
   return (
-    <SectionList
-      style={{ backgroundColor: colors.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{
-        paddingTop: Platform.OS === 'android' ? insets.top : 0,
-        // Room for the tab bar and the undo toast.
-        paddingBottom: spacing.xxl * 3,
-      }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      sections={sections}
-      keyExtractor={(item) => item.product.id}
-      ListHeaderComponent={header}
-      ListEmptyComponent={empty()}
-      stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) =>
-        section.kind === 'low' && !filtered ? (
-          <LowStockFold
-            outCount={lowOrOutRest.filter((item) => item.status === 'out').length}
-            lowCount={lowOrOutRest.filter((item) => item.status === 'low').length}
-            open={lowOpen}
-            onToggle={() => setLowOpen((open) => !open)}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PatternBackground />
+      <SectionList
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{
+          paddingTop: Platform.OS === 'android' ? insets.top : 0,
+          // Room for the tab bar and the undo toast.
+          paddingBottom: spacing.xxl * 3,
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        sections={sections}
+        keyExtractor={(item) => item.product.id}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty()}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) =>
+          section.kind === 'low' && !filtered ? (
+            <LowStockFold
+              outCount={lowOrOutRest.filter((item) => item.status === 'out').length}
+              lowCount={lowOrOutRest.filter((item) => item.status === 'low').length}
+              open={lowOpen}
+              onToggle={() => setLowOpen((open) => !open)}
+            />
+          ) : (
+            <SectionLabel style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
+              {section.title}
+            </SectionLabel>
+          )
+        }
+        renderItem={({ item }) => (
+          <InventoryRow
+            product={item.product}
+            status={item.status}
+            runway={runwayDays(item.product, learned(item.product))}
+            unit={settings.preferredWeightUnit}
+            isNew={isNew(item)}
+            pets={item.product.petIds.flatMap((id) => {
+              const pet = petsById.get(id);
+              return pet ? [pet] : [];
+            })}
+            onAdd={() => void actions.change(item.product.id, 1)}
+            onUse={() => void actions.change(item.product.id, -1)}
           />
-        ) : (
-          <SectionLabel style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
-            {section.title}
-          </SectionLabel>
-        )
-      }
-      renderItem={({ item }) => (
-        <InventoryRow
-          product={item.product}
-          status={item.status}
-          runway={runwayDays(item.product, learned(item.product))}
-          unit={settings.preferredWeightUnit}
-          isNew={isNew(item)}
-          pets={item.product.petIds.flatMap((id) => {
-            const pet = petsById.get(id);
-            return pet ? [pet] : [];
-          })}
-          onAdd={() => void actions.change(item.product.id, 1)}
-          onUse={() => void actions.change(item.product.id, -1)}
-        />
-      )}
-    />
+        )}
+      />
+    </View>
   );
 }

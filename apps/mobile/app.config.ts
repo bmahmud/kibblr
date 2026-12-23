@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   name: 'Kibblr',
   slug: 'kibblr',
   scheme: 'kibblr',
-  version: '1.0.0',
+  version: '1.1.0',
   // An update reaches only builds with the same app version (spec section 12: EAS Update for JS-only fixes).
   runtimeVersion: { policy: 'appVersion' },
   ...(EAS_PROJECT_ID
