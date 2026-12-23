@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PatternBackground } from '@/components/pattern-background';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { TabHeader } from '@/components/tab-header';
@@ -81,63 +82,65 @@ export default function PetsScreen() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{
-        padding: spacing.lg,
-        paddingTop: (Platform.OS === 'android' ? insets.top : 0) + spacing.lg,
-        gap: spacing.sm,
-        paddingBottom: spacing.xxl * 3,
-      }}>
-      <TabHeader title="Pets">
-        {active.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add pet"
-            hitSlop={{ top: 4, bottom: 4 }}
-            onPress={() => router.push('/pet/new')}
-            style={{
-              minHeight: touchTarget - 8,
-              justifyContent: 'center',
-              paddingHorizontal: spacing.lg,
-              borderRadius: radius.pill,
-              backgroundColor: colors.primary,
-            }}>
-            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>+ Add</Text>
-          </Pressable>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PatternBackground />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: (Platform.OS === 'android' ? insets.top : 0) + spacing.lg,
+          gap: spacing.sm,
+          paddingBottom: spacing.xxl * 3,
+        }}>
+        <TabHeader title="Pets">
+          {active.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add pet"
+              hitSlop={{ top: 4, bottom: 4 }}
+              onPress={() => router.push('/pet/new')}
+              style={{
+                minHeight: touchTarget - 8,
+                justifyContent: 'center',
+                paddingHorizontal: spacing.lg,
+                borderRadius: radius.pill,
+                backgroundColor: colors.primary,
+              }}>
+              <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>+ Add</Text>
+            </Pressable>
+          ) : null}
+        </TabHeader>
+
+        {pets.status === 'loading' ? (
+          <ActivityIndicator style={{ marginTop: spacing.xxl }} color={colors.primary} />
         ) : null}
-      </TabHeader>
+        {pets.status === 'error' ? <EmptyState title="Couldn't load" body={pets.message} /> : null}
+        {pets.status === 'ready' && active.length === 0 ? (
+          <EmptyState
+            title="Add your first pet"
+            body="Then pick who eats each food, and Kibblr will ask how they liked it when it runs out.">
+            <Button label="Add a pet" onPress={() => router.push('/pet/new')} />
+          </EmptyState>
+        ) : null}
 
-      {pets.status === 'loading' ? (
-        <ActivityIndicator style={{ marginTop: spacing.xxl }} color={colors.primary} />
-      ) : null}
-      {pets.status === 'error' ? <EmptyState title="Couldn't load" body={pets.message} /> : null}
-      {pets.status === 'ready' && active.length === 0 ? (
-        <EmptyState
-          title="Add your first pet"
-          body="Then pick who eats each food, and Kibblr will ask how they liked it when it runs out.">
-          <Button label="Add a pet" onPress={() => router.push('/pet/new')} />
-        </EmptyState>
-      ) : null}
+        {active.length > 0 ? group(active) : null}
 
-      {active.length > 0 ? group(active) : null}
-
-      {archived.length > 0 ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showArchived }}
-            onPress={() => setShowArchived((open) => !open)}
-            style={{ minHeight: touchTarget, justifyContent: 'center', marginTop: spacing.md }}>
-            <Text
-              style={[typography.label, { color: colors.textMuted }]}>
-              {showArchived ? '▾' : '▸'} Archived · {archived.length}
-            </Text>
-          </Pressable>
-          {showArchived ? group(archived) : null}
-        </>
-      ) : null}
-    </ScrollView>
+        {archived.length > 0 ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showArchived }}
+              onPress={() => setShowArchived((open) => !open)}
+              style={{ minHeight: touchTarget, justifyContent: 'center', marginTop: spacing.md }}>
+              <Text
+                style={[typography.label, { color: colors.textMuted }]}>
+                {showArchived ? '▾' : '▸'} Archived · {archived.length}
+              </Text>
+            </Pressable>
+            {showArchived ? group(archived) : null}
+          </>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
