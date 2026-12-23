@@ -1,4 +1,5 @@
 import { CONTAINER_LABELS, PLANNED_CATEGORIES, formatCount, lastPortion, mealsToday, parseNumber } from '@kibblr/core';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -12,7 +13,6 @@ import { useSignedIn } from '@/features/auth/auth-provider';
 import { useAutoDeductOffers } from '@/features/feeding/auto-deduct-offer-store';
 import { useMealPlan } from '@/features/feeding/hooks';
 import { mealName } from '@/features/feeding/meal-label';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { useStockActions } from '@/features/inventory/use-stock-actions';
 import { PetPhoto } from '@/features/pets/pet-photo';
@@ -80,6 +80,8 @@ export default function FeedScreen() {
     setError(undefined);
     setSaving(true);
     const { id, name, autoDeduct } = product;
+    // A feeding is the moment the app is for; mark it, even offline, before the write.
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // Close the sheet first: a feeding that empties the food opens the rating sheet, and
     // going back afterwards would close that one instead.
     router.back();
@@ -157,7 +159,7 @@ export default function FeedScreen() {
                 <ProductImage
                   imageUrl={food.imageUrl}
                   photo={food.photo}
-                  icon={CATEGORY_DISPLAY[food.category].icon}
+                  category={food.category}
                   size={40}
                 />
                 <View style={{ flex: 1 }}>

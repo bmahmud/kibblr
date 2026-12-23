@@ -1,13 +1,16 @@
 import { CATEGORIES, activePets, groupInventory, isNewProduct, runwayDays } from '@kibblr/core';
 import type { Category } from '@kibblr/core';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Chips } from '@/components/chips';
 import { EmptyState } from '@/components/empty-state';
+import { PressableScale } from '@/components/pressable-scale';
+import { SectionLabel } from '@/components/section-label';
 import { TextField } from '@/components/text-field';
 import { TabHeader } from '@/components/tab-header';
 import { useOpenedHydrated, useOpenedIds } from '@/features/feeding/opened-store';
@@ -26,12 +29,12 @@ const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   ...CATEGORIES.map((value) => ({
     value,
-    label: `${CATEGORY_DISPLAY[value].icon} ${CATEGORY_DISPLAY[value].label}`,
+    label: CATEGORY_DISPLAY[value].label,
   })),
 ];
 
 export default function InventoryScreen() {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { scheme, colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const products = useProducts();
   const settings = useHouseholdSettings();
@@ -84,33 +87,39 @@ export default function InventoryScreen() {
         backgroundColor: colors.background,
       }}>
       <TabHeader title="Inventory">
-        <Link href="/scan" asChild>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Scan"
-            style={{
-              minHeight: touchTarget,
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Scan"
+          onPress={() => router.push('/scan')}
+          style={[
+            {
+              width: touchTarget - 4,
+              height: touchTarget - 4,
+              borderRadius: radius.md,
+              alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: spacing.sm,
-            }}>
-            <Text style={[typography.bodyStrong, { color: colors.primary }]}>Scan</Text>
-          </Pressable>
-        </Link>
-        <Link href="/product/new" asChild>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add product"
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={{
-              minHeight: touchTarget - 8,
+              backgroundColor: colors.surface,
+            },
+            elevation('card'),
+          ]}>
+          <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} tintColor={colors.text} size={22} />
+        </PressableScale>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Add product"
+          onPress={() => router.push('/product/new')}
+          style={[
+            {
+              height: touchTarget - 4,
               justifyContent: 'center',
               paddingHorizontal: spacing.lg,
-              borderRadius: radius.pill,
+              borderRadius: radius.md,
               backgroundColor: colors.primary,
-            }}>
-            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>+ Add</Text>
-          </Pressable>
-        </Link>
+            },
+            scheme === 'light' ? elevation('card') : null,
+          ]}>
+          <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>+ Add</Text>
+        </PressableScale>
       </TabHeader>
       <TodayCard selectedPetId={petId} onSelectPet={(id) => setPetFilter(id ?? 'all')} />
       {all.length > 0 ? (
@@ -119,6 +128,7 @@ export default function InventoryScreen() {
             products={[...lowOrOut, ...ok].map((item) => item.product)}
             unit={settings.preferredWeightUnit}
             filtered={query.trim() !== '' || category !== 'all' || petId !== null}
+            lowCount={lowOrOut.length}
           />
           <TextField
             label="Search"
@@ -173,22 +183,9 @@ export default function InventoryScreen() {
       ListEmptyComponent={empty()}
       stickySectionHeadersEnabled={false}
       renderSectionHeader={({ section }) => (
-        <Text
-          accessibilityRole="header"
-          style={[
-            typography.caption,
-            {
-              color: colors.textMuted,
-              fontWeight: '600',
-              textTransform: 'uppercase',
-              paddingHorizontal: spacing.lg,
-              letterSpacing: 0.5,
-              paddingTop: spacing.md,
-              paddingBottom: spacing.sm,
-            },
-          ]}>
+        <SectionLabel style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
           {section.title}
-        </Text>
+        </SectionLabel>
       )}
       renderItem={({ item }) => (
         <InventoryRow

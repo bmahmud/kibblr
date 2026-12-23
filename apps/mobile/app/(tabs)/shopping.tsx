@@ -12,7 +12,6 @@ import { StatusBadge } from '@/components/status-badge';
 import { useToast } from '@/components/toast';
 import { VerdictBadge } from '@/components/verdict-badge';
 import { TabHeader } from '@/components/tab-header';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
 import { useTheme } from '@/theme';
 
@@ -21,7 +20,7 @@ import { useTheme } from '@/theme';
  * Ones marked skip sit in a collapsed section, so I notice I still need a replacement.
  */
 export default function ShoppingScreen() {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const products = useProducts();
   const settings = useHouseholdSettings();
@@ -66,47 +65,49 @@ export default function ShoppingScreen() {
     const action = product.reorderUrl ? 'Open store link' : 'Copy name';
 
     return (
-      <View key={product.id} style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${product.name}, ${detail}`}
-          accessibilityHint="Opens the product"
-          onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-            padding: spacing.lg,
-            backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
-          })}>
-          <ProductImage imageUrl={product.imageUrl} photo={product.photo} icon={CATEGORY_DISPLAY[product.category].icon} size={44} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
-              {product.name}
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
-              {detail}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
-              <StatusBadge status={status} />
-              <VerdictBadge verdict={product.verdict} />
+      <View key={product.id} style={[{ borderRadius: radius.lg }, elevation('card')]}>
+        <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${product.name}, ${detail}`}
+            accessibilityHint="Opens the product"
+            onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.md,
+              padding: spacing.lg,
+              backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
+            })}>
+            <ProductImage imageUrl={product.imageUrl} photo={product.photo} category={product.category} size={44} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
+                {product.name}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
+                {detail}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+                <StatusBadge status={status} />
+                <VerdictBadge verdict={product.verdict} />
+              </View>
             </View>
-          </View>
-        </Pressable>
-        <Pressable
-          accessibilityRole={product.reorderUrl ? 'link' : 'button'}
-          accessibilityLabel={`${action}: ${product.name}`}
-          onPress={() => void act(product)}
-          style={({ pressed }) => ({
-            minHeight: touchTarget,
-            justifyContent: 'center',
-            paddingHorizontal: spacing.lg,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
-          })}>
-          <Text style={[typography.bodyStrong, { color: colors.primary }]}>{action}</Text>
-        </Pressable>
+          </Pressable>
+          <Pressable
+            accessibilityRole={product.reorderUrl ? 'link' : 'button'}
+            accessibilityLabel={`${action}: ${product.name}`}
+            onPress={() => void act(product)}
+            style={({ pressed }) => ({
+              minHeight: touchTarget,
+              justifyContent: 'center',
+              paddingHorizontal: spacing.lg,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
+            })}>
+            <Text style={[typography.bodyStrong, { color: colors.primary }]}>{action}</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -155,7 +156,7 @@ export default function ShoppingScreen() {
             onPress={() => setShowSkipped((open) => !open)}
             style={{ minHeight: touchTarget, justifyContent: 'center', marginTop: spacing.md }}>
             <Text
-              style={[typography.caption, { color: colors.textMuted, fontWeight: '600', textTransform: 'uppercase' }]}>
+              style={[typography.label, { color: colors.textMuted }]}>
               {showSkipped ? '▾' : '▸'} Not reordering · {notReordering.length}
             </Text>
           </Pressable>

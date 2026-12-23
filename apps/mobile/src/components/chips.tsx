@@ -1,6 +1,8 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme';
+
+import { PressableScale } from './pressable-scale';
 
 export type ChipOption<T extends string> = { value: T; label: string };
 
@@ -22,7 +24,7 @@ export function Chips<T extends string>({ options, selected, onSelect, label, di
   const chips = options.map((option) => {
     const active = option.value === selected;
     return (
-      <Pressable
+      <PressableScale
         key={option.value}
         accessibilityRole="radio"
         accessibilityLabel={option.label}
@@ -31,24 +33,24 @@ export function Chips<T extends string>({ options, selected, onSelect, label, di
         onPress={() => onSelect(option.value)}
         // Compact pill; the slop keeps the full touch target.
         hitSlop={{ top: 6, bottom: 6 }}
-        style={({ pressed }) => ({
+        style={{
           minHeight: touchTarget - 12,
           justifyContent: 'center',
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.lg,
           borderRadius: radius.pill,
           borderWidth: 1,
-          borderColor: active ? colors.primary : colors.border,
-          backgroundColor: active ? colors.primary : colors.surface,
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
-        })}>
+          borderColor: active ? colors.text : colors.border,
+          backgroundColor: active ? colors.text : colors.surface,
+          opacity: disabled ? 0.5 : 1,
+        }}>
         <Text
           style={[
             active ? typography.bodyStrong : typography.body,
-            { color: active ? colors.onPrimary : colors.text },
+            { color: active ? colors.background : colors.text },
           ]}>
           {option.label}
         </Text>
-      </Pressable>
+      </PressableScale>
     );
   });
 
@@ -97,7 +99,7 @@ export function MultiChips<T extends string>({ options, selected, onChange, labe
       {options.map((option) => {
         const active = selected.includes(option.value);
         return (
-          <Pressable
+          <PressableScale
             key={option.value}
             accessibilityRole="checkbox"
             accessibilityLabel={option.label}
@@ -105,24 +107,24 @@ export function MultiChips<T extends string>({ options, selected, onChange, labe
             disabled={disabled}
             onPress={() => toggle(option.value)}
             hitSlop={{ top: 6, bottom: 6 }}
-            style={({ pressed }) => ({
+            style={{
               minHeight: touchTarget - 12,
               justifyContent: 'center',
-              paddingHorizontal: spacing.md,
+              paddingHorizontal: spacing.lg,
               borderRadius: radius.pill,
               borderWidth: 1,
-              borderColor: active ? colors.primary : colors.border,
-              backgroundColor: active ? colors.primary : colors.surface,
-              opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
-            })}>
+              borderColor: active ? colors.text : colors.border,
+              backgroundColor: active ? colors.text : colors.surface,
+              opacity: disabled ? 0.5 : 1,
+            }}>
             <Text
               style={[
                 active ? typography.bodyStrong : typography.body,
-                { color: active ? colors.onPrimary : colors.text },
+                { color: active ? colors.background : colors.text },
               ]}>
               {active ? `✓ ${option.label}` : option.label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>

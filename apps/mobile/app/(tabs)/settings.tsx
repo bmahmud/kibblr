@@ -38,7 +38,7 @@ export default function SettingsScreen() {
   const { signOut } = useAuth();
   const { user, householdId } = useSignedIn();
   const household = useHousehold();
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const { appearance, setAppearance } = useThemePreferences();
   const settings = useHouseholdSettings();
@@ -78,11 +78,8 @@ export default function SettingsScreen() {
     );
   }
 
-  const section = { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface };
-  const sectionTitle = [
-    typography.caption,
-    { color: colors.textMuted, fontWeight: '600' as const, textTransform: 'uppercase' as const, letterSpacing: 0.5 },
-  ];
+  const section = { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation('card') };
+  const sectionTitle = [typography.label, { color: colors.textMuted }];
 
   return (
     <ScrollView
@@ -240,7 +237,7 @@ function formatHour(hour: number): string {
  * choice; the hour and the default warning are the household's.
  */
 function ReminderSettings() {
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const household = useHousehold();
   const settings = useHouseholdSettings();
@@ -278,7 +275,7 @@ function ReminderSettings() {
   const days = settings.defaultLowStockDays;
 
   return (
-    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation('card') }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[typography.body, { color: colors.text }]}>Low-stock reminders</Text>

@@ -97,7 +97,7 @@ export function ProductForm({ initial, unit, submitLabel, onSubmit, barcode = nu
       {lookup ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           {lookup.imageUrl ? (
-            <ProductImage imageUrl={lookup.imageUrl} icon={CATEGORY_DISPLAY[form.category].icon} size={64} />
+            <ProductImage imageUrl={lookup.imageUrl} category={form.category} size={64} />
           ) : null}
           <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>
             Filled in from {lookup.sourceLabel}. Check the details before saving.
@@ -133,7 +133,7 @@ Barcode ${barcode}` : ''}
           label="Type"
           options={CATEGORIES.map((value) => ({
             value,
-            label: `${CATEGORY_DISPLAY[value].icon} ${CATEGORY_DISPLAY[value].label}`,
+            label: CATEGORY_DISPLAY[value].label,
           }))}
           selected={form.category}
           onSelect={(category) => {

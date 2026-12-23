@@ -34,7 +34,7 @@ const VERDICT_OPTIONS = VERDICTS.map((value) => ({ value, label: VERDICT_LABELS[
  * the verdict with its note, the store link and past ratings.
  */
 export function FeedbackSection({ product }: { product: WithId<Product> }) {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const toast = useToast();
   const pets = usePets();
@@ -95,7 +95,7 @@ export function FeedbackSection({ product }: { product: WithId<Product> }) {
   }
 
   return (
-    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation('card') }}>
       <Text style={[typography.bodyStrong, { color: colors.text }]}>Feedback</Text>
 
       {asked.length === 0 ? (

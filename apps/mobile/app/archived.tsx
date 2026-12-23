@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/empty-state';
 import { ProductImage } from '@/components/product-image';
 import { useToast } from '@/components/toast';
 import { useSignedIn } from '@/features/auth/auth-provider';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { useProducts } from '@/features/inventory/hooks';
 import { scheduleProductDelete } from '@/features/inventory/pending-delete';
@@ -17,7 +16,7 @@ import { useTheme } from '@/theme';
 
 /** Archived products, to restore or delete (spec section 6.10: archive is reversible from Settings). */
 export default function ArchivedProductsScreen() {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const toast = useToast();
   const products = useProducts({ includeArchived: true });
@@ -85,6 +84,7 @@ export default function ArchivedProductsScreen() {
             padding: spacing.md,
             borderRadius: radius.lg,
             backgroundColor: colors.surface,
+            ...elevation('card'),
           }}>
           <Pressable
             accessibilityRole="button"
@@ -102,7 +102,7 @@ export default function ArchivedProductsScreen() {
             <ProductImage
               imageUrl={item.imageUrl}
               photo={item.photo}
-              icon={CATEGORY_DISPLAY[item.category].icon}
+              category={item.category}
               size={44}
             />
             <View style={{ flex: 1, gap: 2 }}>

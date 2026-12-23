@@ -11,7 +11,6 @@ import { ProductImage } from '@/components/product-image';
 import { useToast } from '@/components/toast';
 import { VerdictBadge } from '@/components/verdict-badge';
 import { useSignedIn } from '@/features/auth/auth-provider';
-import { CATEGORY_DISPLAY } from '@/features/inventory/category';
 import { inventoryErrorMessage } from '@/features/inventory/errors';
 import { useProducts } from '@/features/inventory/hooks';
 import { usePets } from '@/features/pets/hooks';
@@ -40,7 +39,7 @@ export default function PetScreen() {
 
 /** A pet's foods and how they liked each (spec section 6.7). */
 function PetDetail({ pet }: { pet: WithId<Pet> }) {
-  const { colors, radius, spacing, typography, touchTarget } = useTheme();
+  const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const toast = useToast();
   const online = useOnline();
@@ -148,7 +147,7 @@ function PetDetail({ pet }: { pet: WithId<Pet> }) {
 
         <View style={{ gap: spacing.sm }}>
           <Text
-            style={[typography.caption, { color: colors.textMuted, fontWeight: '600', textTransform: 'uppercase' }]}>
+            style={[typography.label, { color: colors.textMuted }]}>
             Foods
           </Text>
           {products.status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
@@ -160,6 +159,7 @@ function PetDetail({ pet }: { pet: WithId<Pet> }) {
                 padding: spacing.xl,
                 borderRadius: radius.lg,
                 backgroundColor: colors.surface,
+                ...elevation('card'),
               }}>
               <Text style={typography.display}>🍽️</Text>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>No foods yet</Text>
@@ -172,10 +172,12 @@ function PetDetail({ pet }: { pet: WithId<Pet> }) {
             </View>
           ) : null}
           {foods.length > 0 ? (
-            <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
-              {foods.map((product, index) => (
-                <FoodRow key={product.id} product={product} petId={pet.id} first={index === 0} />
-              ))}
+            <View style={[{ borderRadius: radius.lg }, elevation('card')]}>
+              <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden' }}>
+                {foods.map((product, index) => (
+                  <FoodRow key={product.id} product={product} petId={pet.id} first={index === 0} />
+                ))}
+              </View>
             </View>
           ) : null}
         </View>
@@ -253,7 +255,7 @@ function FoodRow({ product, petId, first }: { product: WithId<Product>; petId: s
         paddingLeft: spacing.lg,
         backgroundColor: pressed ? colors.surfaceRaised : colors.surface,
       })}>
-      <ProductImage imageUrl={product.imageUrl} photo={product.photo} icon={CATEGORY_DISPLAY[product.category].icon} size={44} />
+      <ProductImage imageUrl={product.imageUrl} photo={product.photo} category={product.category} size={44} />
       <View
         style={{
           flex: 1,

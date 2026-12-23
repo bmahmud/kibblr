@@ -44,7 +44,7 @@ type Props = {
  * when to warn, and the runway and next reminder that follow from them.
  */
 export function UsageSection({ product, initial, learned }: Props) {
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography, elevation } = useTheme();
   const { householdId } = useSignedIn();
   const settings = useHouseholdSettings();
   const toast = useToast();
@@ -86,7 +86,7 @@ export function UsageSection({ product, initial, learned }: Props) {
   const muted = [typography.caption, { color: colors.textMuted }];
 
   return (
-    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation('card') }}>
       <View style={{ gap: spacing.xs }}>
         <Text style={[typography.bodyStrong, { color: colors.text }]}>Usage</Text>
         <Text style={muted}>

@@ -5,11 +5,33 @@
 
 /** Stock status and verdict colors mean the same thing in every theme. */
 const status = {
-  light: { ok: '#2E8B57', low: '#B07A08', out: '#C93C3C', muted: '#5F5C54' },
-  dark: { ok: '#4CB27A', low: '#E3A92B', out: '#E56262', muted: '#9C998F' },
+  light: { ok: '#237347', low: '#8A6200', out: '#B23434', muted: '#5F5C54' },
+  dark: { ok: '#4CB27A', low: '#E3A92B', out: '#EE7373', muted: '#9C998F' },
 } as const;
 
 const BARCODE_INK = '#111111';
+
+export type TileKind = 'wet' | 'dry' | 'treat' | 'other';
+export type CategoryTile = { background: string; ink: string };
+
+/**
+ * Behind a product with no picture: a tint per kind of food, with its icon in
+ * a darker ink of the same hue. The same in every color theme, like `status`.
+ */
+export const CATEGORY_TILES: Record<'light' | 'dark', Record<TileKind, CategoryTile>> = {
+  light: {
+    wet: { background: '#E6EEF7', ink: '#3B5E86' },
+    dry: { background: '#F7EBD8', ink: '#8A6420' },
+    treat: { background: '#FBE6EE', ink: '#93365C' },
+    other: { background: '#ECEAE6', ink: '#5F5C54' },
+  },
+  dark: {
+    wet: { background: '#1E2A38', ink: '#9DBEE3' },
+    dry: { background: '#33291A', ink: '#E2BE7C' },
+    treat: { background: '#3A2230', ink: '#EBA3C2' },
+    other: { background: '#2A2925', ink: '#B5B2A8' },
+  },
+};
 
 export type ColorTokens = {
   background: string;
@@ -20,6 +42,10 @@ export type ColorTokens = {
   textMuted: string;
   primary: string;
   onPrimary: string;
+  /** A soft tint of the primary color: pet tiles in Today, the Running low tile, the NEW outline. */
+  accentSoft: string;
+  /** Card shadow color (rgba), tinted to the theme. Transparent in dark mode, where cards get a border instead. */
+  shadow: string;
   /** Behind product packshots, which are usually shot on white, and the barcode. */
   imageTile: string;
   /** Barcode bars: near-black on `imageTile` in every theme, so scanners can read it. */
@@ -75,15 +101,17 @@ export const THEMES: readonly ColorTheme[] = [
     id: 'kibble',
     label: 'Kibble',
     light: light({
-      background: '#F7F5F1',
+      background: '#F7F3EE',
       surface: '#FFFFFF',
       surfaceRaised: '#EFECE6',
-      border: '#E2DDD4',
+      border: '#EDE4DA',
       text: '#161513',
       textMuted: '#5F5C54',
       primary: '#A85A1C',
       onPrimary: '#FFFFFF',
       imageTile: '#FFFFFF',
+      accentSoft: '#FBEFE6',
+      shadow: 'rgba(90,60,30,0.08)',
     }),
     dark: dark({
       background: '#161513',
@@ -95,6 +123,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#E08E45',
       onPrimary: '#161513',
       imageTile: '#F2F0EB',
+      accentSoft: '#2E2219',
+      shadow: 'transparent',
     }),
   },
   {
@@ -110,6 +140,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#1F62AE',
       onPrimary: '#FFFFFF',
       imageTile: '#FFFFFF',
+      accentSoft: '#E7F0FA',
+      shadow: 'rgba(20,50,90,0.08)',
     }),
     dark: dark({
       background: '#0D1318',
@@ -121,6 +153,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#62A6F0',
       onPrimary: '#0D1318',
       imageTile: '#EEF2F6',
+      accentSoft: '#16263A',
+      shadow: 'transparent',
     }),
   },
   {
@@ -136,6 +170,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#3A6F47',
       onPrimary: '#FFFFFF',
       imageTile: '#FFFFFF',
+      accentSoft: '#E9F2EA',
+      shadow: 'rgba(30,60,35,0.08)',
     }),
     dark: dark({
       background: '#111510',
@@ -147,6 +183,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#86C495',
       onPrimary: '#111510',
       imageTile: '#EFF2EC',
+      accentSoft: '#1C2A1E',
+      shadow: 'transparent',
     }),
   },
   {
@@ -162,6 +200,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#8A3786',
       onPrimary: '#FFFFFF',
       imageTile: '#FFFFFF',
+      accentSoft: '#F6E8F5',
+      shadow: 'rgba(80,30,75,0.08)',
     }),
     dark: dark({
       background: '#161115',
@@ -173,6 +213,8 @@ export const THEMES: readonly ColorTheme[] = [
       primary: '#D990D4',
       onPrimary: '#161115',
       imageTile: '#F3EEF2',
+      accentSoft: '#2E1C2C',
+      shadow: 'transparent',
     }),
   },
 ];
@@ -197,18 +239,31 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 16,
+  sm: 8,
+  md: 14,
+  lg: 20,
+  xl: 26,
   pill: 999,
 } as const;
 
+/** Loaded in the root layout; one family name covers every weight, so `fontWeight` picks the face. */
+const FONT = 'Nunito';
+
 export const typography = {
-  caption: { fontSize: 13, lineHeight: 18 },
-  body: { fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  display: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
+  caption: { fontFamily: FONT, fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  body: { fontFamily: FONT, fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  bodyStrong: { fontFamily: FONT, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  title: { fontFamily: FONT, fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  display: { fontFamily: FONT, fontSize: 32, lineHeight: 38, fontWeight: '800' },
+  /** Section headers: small, bold, uppercase. */
+  label: {
+    fontFamily: FONT,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
 } as const;
 
 /** Minimum tappable size for one-handed use (Apple HIG minimum is 44). */
