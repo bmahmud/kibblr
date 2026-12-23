@@ -154,6 +154,7 @@ households/{hid}/products/{productId}
   reorderUrl: string | null            # where I buy it
   imageUrl: string | null
   photo: string | null                 # my own photo, 384 px JPEG data URI; shown instead of imageUrl
+  seafood: boolean | null              # my choice; null (and missing on older products) means "from the name"
   source: 'manual' | 'lookup'
   archived: boolean
   createdAt: Timestamp
@@ -272,6 +273,7 @@ Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** b
 - **Archive** or **Delete**. Delete asks first, then waits out the 6-second Undo toast before removing the product and its ratings. Its events stay (the ledger is append-only); History skips them.
 - Big **+ / -** buttons (one package) plus a free-entry number of packages (Use, Add, Set on hand). Every path calls `applyStockChange`.
 - New / Edit product: name, brand, type, container (defaults from type: wet and pate → can, dry and treat → bag), optional size, and on create how many are on hand now.
+- **Seafood** switch for wet and pate, set from the name (`isSeafood`, section 8) until I flip it; flipping saves my choice. The detail subtitle adds "Seafood" when it counts.
 - **Usage**: daily amount, auto-deduct toggle, which pets eat it (in the product form). Shows the runway (marked "learned" when no daily amount is set) and when this phone will next remind me.
 - **Low-stock rule**: household default or custom (days / amount).
 - **Feedback**: per-pet rating buttons (loved / ok / refused), comment field, **Verdict** control (Reorder / Skip / Undecided) with a note, optional `reorderUrl`.
@@ -331,6 +333,8 @@ Chronological events with filter by product and pet; each row shows delta, metho
 - **7-day plan** (`app/plan.tsx`): each day with every pet's planned meals; tapping one opens the Fed sheet with that food. Only wet and pate are planned; dry food, treats and supplements keep their daily amount or auto-deduct.
 - The plan is worked out by `planMeals` (section 8) from the same 30 days of events the learned rate uses, so it is never stale. It is not stored and has no swap; logging a different food replans.
 - A pet's refusals come from the latest rating of each food whose `ratedBy` includes it.
+- **Same species, same meal:** cats share one plan and dogs share one plan, so every cat gets the same food at breakfast and the same at dinner. Pets of species `other` are planned alone (a rabbit and a bird don't share food).
+- **Seafood first:** the plan picks a seafood food for every meal it can, and a non-seafood food only when no seafood fits or the only seafood was the previous meal.
 
 ---
 
@@ -384,11 +388,14 @@ All functions are pure and unit-tested.
   - Turning auto-deduct on sets the mark to the start of today, so the first deduction comes tomorrow.
 - `planMeals({ pets, products, events, refused, loved, now, days: 7 })`: per pet, a list of meal slots (each slot is day, meal number, product id or null, portion), for today's remaining meals and then `mealsPerDay` a day.
   - Candidates for a pet: wet or pate, not archived, `onHand > 0`, verdict not `skip`, `petIds` empty or including the pet, and not refused by the pet.
-  - Slots are filled in time order, pets interleaved, because they share stock. Each slot takes the candidate that is not the pet's previous meal, then not already eaten or planned that day, then the most overdue: meals since that pet last had it, counting planned meals (never eaten first), doubled for a food it loved, so loved foods come up about twice as often; then loved, then fewest left in the plan's stock, then name.
+  - Pets are grouped by species (`cat`, `dog`; each `other` pet is its own group). Each meal slot is planned once per group, for the members that still need that meal: a pet with fewer `mealsPerDay` drops out of the later meals, and a pet already fed today drops out of today's earlier meals.
+  - A group's candidates are the foods that are a candidate for every member, with enough projected stock for all their portions together. If no food fits them all, that slot is planned for each member alone.
+  - Slots are filled in time order, groups interleaved, because they share stock. Each slot takes the candidate that is not any member's previous meal, then seafood (`isSeafood`), then not already eaten or planned that day by any member, then the most overdue: meals since a member last had it (the most recent member counts), counting planned meals (never eaten first), doubled for a food any member loved, so loved foods come up about twice as often; then loved, then fewest left in the plan's stock, then name.
   - Each planned meal uses its portion (`lastPortion`, else 1) from a projected stock, so the plan never schedules more than I have. A slot with no candidate is `null` ("Nothing left to rotate", with a link to Shopping).
   - Deterministic for the same input.
 - `mealsToday(events, petId, now)` and `lastPortion(events, petId, productId)` for the Fed sheet and Today card; undos (an `add` with note `"undo"` and method `feeding`) cancel the feeding they undo.
 - `isNewProduct(product, now, openedIds)`: `createdAt` within 3 days and not opened.
+- `isSeafood(product)`: the product's `seafood` if set, else `nameLooksSeafood(name)`: a whole word such as tuna, salmon, fish, whitefish, catfish, ocean, sardine, mackerel, shrimp, prawn, crab, cod, trout, tilapia, pollock, anchovy, herring, seafood, shellfish, mussel, clam or krill (plurals too; "seasoned" doesn't count).
 - Package counts: format with container plurals ("1 can", "12 cans", "1.5 bags"); round to hundredths when stored.
 - Size units (lb, oz, kg, g, cup, fl oz, ml) with parse/format helpers: stored as whole g/ml, displayed with one decimal.
 

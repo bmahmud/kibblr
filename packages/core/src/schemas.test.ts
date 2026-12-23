@@ -39,6 +39,7 @@ const product = {
   reorderUrl: 'https://example.com/food',
   imageUrl: null,
   photo: null,
+  seafood: null,
   source: 'manual',
   archived: false,
   createdAt: now,
@@ -115,6 +116,17 @@ describe('productSchema', () => {
     const older: Partial<typeof product> = { ...product };
     delete older.ratedBy;
     expect(productSchema.parse(older).ratedBy).toEqual([]);
+  });
+
+  it('reads a product saved before seafood existed as "from the name"', () => {
+    const older: Partial<typeof product> = { ...product };
+    delete older.seafood;
+    expect(productSchema.parse(older).seafood).toBeNull();
+  });
+
+  it('keeps a seafood choice', () => {
+    expect(productSchema.parse({ ...product, seafood: true }).seafood).toBe(true);
+    expect(productSchema.safeParse({ ...product, seafood: 'yes' }).success).toBe(false);
   });
 
   it('accepts a manual product with no barcode and an empty brand', () => {

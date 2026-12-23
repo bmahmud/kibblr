@@ -1,8 +1,10 @@
 import {
   CONTAINER_LABELS,
+  PLANNED_CATEGORIES,
   formatCount,
   formatRunway,
   formatSize,
+  isSeafood,
   parseNumber,
   roundCount,
   runwayDays,
@@ -287,7 +289,12 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             </View>
           </Pressable>
           <Text style={[typography.body, { color: colors.textMuted }]}>
-            {product.brand || CATEGORY_DISPLAY[product.category].label}
+            {[
+              product.brand || CATEGORY_DISPLAY[product.category].label,
+              PLANNED_CATEGORIES.has(product.category) && isSeafood(product) ? 'Seafood' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
           <View
             accessible

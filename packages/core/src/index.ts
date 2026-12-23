@@ -98,6 +98,7 @@ export {
   standingFeedings,
 } from './feeding';
 export type { FeedEvent, Feeding, MealSlot, PlanInput, PlanPet, PlanProduct } from './feeding';
+export { isSeafood, nameLooksSeafood } from './seafood';
 
 export {
   NOTE_MAX,

@@ -85,9 +85,12 @@ describe('planMeals', () => {
     archived: false,
     verdict: 'undecided',
     petIds: [],
+    seafood: null,
     ...extra,
   });
-  const coco = { id: 'coco', mealsPerDay: 2 };
+  const cat = (id: string, mealsPerDay = 2) => ({ id, species: 'cat' as const, mealsPerDay });
+  const dog = (id: string, mealsPerDay = 2) => ({ id, species: 'dog' as const, mealsPerDay });
+  const coco = cat('coco');
   const base = { refused: new Map<string, ReadonlySet<string>>(), loved: new Map<string, ReadonlySet<string>>() };
   const ids = (slots: { productId: string | null }[]) => slots.map((s) => s.productId);
 
@@ -99,7 +102,7 @@ describe('planMeals', () => {
 
   it('starts with the food eaten least recently', () => {
     const events = [fed('coco', 'a', 1, at(1, 8)), fed('coco', 'b', 1, at(2, 8))];
-    const plan = planMeals({ ...base, pets: [{ id: 'coco', mealsPerDay: 3 }], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+    const plan = planMeals({ ...base, pets: [cat('coco', 3)], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
     expect(ids(plan.get('coco') ?? [])).toEqual(['c', 'b', 'a']);
   });
 
@@ -132,7 +135,7 @@ describe('planMeals', () => {
   it('never plans more than is on hand', () => {
     const plan = planMeals({
       ...base,
-      pets: [{ id: 'coco', mealsPerDay: 3 }],
+      pets: [cat('coco', 3)],
       products: [food('a', { onHand: 1 }), food('b', { onHand: 1 })],
       events: [],
       now: NOW,
@@ -141,10 +144,10 @@ describe('planMeals', () => {
     expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', null]);
   });
 
-  it('shares stock between pets', () => {
+  it('shares stock between species', () => {
     const plan = planMeals({
       ...base,
-      pets: [{ id: 'coco', mealsPerDay: 1 }, { id: 'milo', mealsPerDay: 1 }],
+      pets: [cat('coco', 1), dog('milo', 1)],
       products: [food('a', { onHand: 1 }), food('b', { onHand: 5 })],
       events: [],
       now: NOW,
@@ -167,14 +170,14 @@ describe('planMeals', () => {
   it('breaks ties with loved, then fewest on hand', () => {
     const loved = new Map([['coco', new Set(['c'])]]);
     const products = [food('a', { onHand: 5 }), food('b', { onHand: 2 }), food('c', { onHand: 9 })];
-    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 3 }], products, events: [], now: NOW, days: 1 });
+    const plan = planMeals({ ...base, loved, pets: [cat('coco', 3)], products, events: [], now: NOW, days: 1 });
     expect(ids(plan.get('coco') ?? [])).toEqual(['c', 'b', 'a']);
   });
 
   it('plans a loved food about twice as often, never twice in a row', () => {
     const loved = new Map([['coco', new Set(['a'])]]);
     const products = [food('a'), food('b'), food('c'), food('d')];
-    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 1 }], products, events: [], now: NOW, days: 12 });
+    const plan = planMeals({ ...base, loved, pets: [cat('coco', 1)], products, events: [], now: NOW, days: 12 });
     expect(ids(plan.get('coco') ?? []).join('')).toBe('abcdabacdaba');
   });
 
@@ -182,13 +185,13 @@ describe('planMeals', () => {
     // a (loved) was 2 meals ago, b 3 meals ago: a's gap counts as 4, so it comes first.
     const loved = new Map([['coco', new Set(['a'])]]);
     const events = [fed('coco', 'b', 1, at(3, 8)), fed('coco', 'a', 1, at(2, 8)), fed('coco', 'c', 1, at(1, 8))];
-    const plan = planMeals({ ...base, loved, pets: [{ id: 'coco', mealsPerDay: 1 }], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+    const plan = planMeals({ ...base, loved, pets: [cat('coco', 1)], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
     expect(ids(plan.get('coco') ?? [])).toEqual(['a']);
   });
 
   it("uses the pet's last portion and plans stock by it", () => {
     const events = [fed('coco', 'a', 0.5, at(3, 8))];
-    const plan = planMeals({ ...base, pets: [{ id: 'coco', mealsPerDay: 1 }], products: [food('a', { onHand: 1 })], events, now: NOW, days: 3 });
+    const plan = planMeals({ ...base, pets: [cat('coco', 1)], products: [food('a', { onHand: 1 })], events, now: NOW, days: 3 });
     expect(plan.get('coco')?.map((s) => [s.productId, s.portion])).toEqual([
       ['a', 0.5],
       ['a', 0.5],
@@ -201,7 +204,7 @@ describe('planMeals', () => {
     const plan = planMeals({
       ...base,
       refused,
-      pets: [{ id: 'coco', mealsPerDay: 1 }, { id: 'milo', mealsPerDay: 1 }],
+      pets: [cat('coco', 1), dog('milo', 1)],
       products: [food('a')],
       events: [],
       now: NOW,
@@ -241,5 +244,93 @@ describe('planMeals', () => {
     const first = planMeals(input);
     expect(input).toEqual(copy);
     expect(planMeals(input)).toEqual(first);
+  });
+
+  describe('pets of one species', () => {
+    it('get the same food at every meal', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events: [], now: NOW, days: 2 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', 'c', 'a']);
+      expect(ids(plan.get('milo') ?? [])).toEqual(['a', 'b', 'c', 'a']);
+    });
+
+    it('get the same food even when they ate different foods before', () => {
+      const events = [fed('coco', 'a', 1, at(1, 18)), fed('milo', 'b', 1, at(1, 18))];
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 2 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(ids(plan.get('milo') ?? []));
+      expect(plan.get('coco')?.[0]?.productId).toBe('c');
+    });
+
+    it('need enough stock for both portions', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco', 1), cat('milo', 1)], products: [food('a', { onHand: 1 }), food('b')], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['b']);
+      expect(ids(plan.get('milo') ?? [])).toEqual(['b']);
+    });
+
+    it('can share one can when each has half', () => {
+      const events = [fed('coco', 'a', 0.5, at(2, 8)), fed('milo', 'a', 0.5, at(2, 8))];
+      const plan = planMeals({ ...base, pets: [cat('coco', 1), cat('milo', 1)], products: [food('a', { onHand: 1 })], events, now: NOW, days: 1 });
+      expect(plan.get('coco')?.map((s) => [s.productId, s.portion])).toEqual([['a', 0.5]]);
+      expect(plan.get('milo')?.map((s) => [s.productId, s.portion])).toEqual([['a', 0.5]]);
+    });
+
+    it('skip a food either of them refused', () => {
+      const refused = new Map([['coco', new Set(['a'])]]);
+      const plan = planMeals({ ...base, refused, pets: [cat('coco', 1), cat('milo', 1)], products: [food('a'), food('b')], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('milo') ?? [])).toEqual(['b']);
+    });
+
+    it('are planned alone when no food suits them both', () => {
+      const refused = new Map([['coco', new Set(['a'])], ['milo', new Set(['b'])]]);
+      const plan = planMeals({ ...base, refused, pets: [cat('coco', 1), cat('milo', 1)], products: [food('a'), food('b')], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['b']);
+      expect(ids(plan.get('milo') ?? [])).toEqual(['a']);
+    });
+
+    it('share the meals they both have when meals a day differ', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco', 3), cat('milo', 2)], products: [food('a'), food('b'), food('c'), food('d')], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', 'c']);
+      expect(ids(plan.get('milo') ?? [])).toEqual(['a', 'b']);
+    });
+
+    it('get back in step after only one was fed this morning', () => {
+      const events = [fed('coco', 'a', 1, at(0, 8))];
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+      expect(plan.get('coco')?.map((s) => [s.meal, s.productId])).toEqual([[2, 'b']]);
+      expect(plan.get('milo')?.map((s) => [s.meal, s.productId])).toEqual([[1, 'a'], [2, 'b']]);
+    });
+  });
+
+  it('never groups pets of species "other"', () => {
+    const pets = [{ id: 'bun', species: 'other' as const, mealsPerDay: 1 }, { id: 'tweet', species: 'other' as const, mealsPerDay: 1 }];
+    const plan = planMeals({ ...base, pets, products: [food('a', { onHand: 1 }), food('b')], events: [], now: NOW, days: 1 });
+    expect(ids(plan.get('bun') ?? [])).toEqual(['a']);
+    expect(ids(plan.get('tweet') ?? [])).toEqual(['b']);
+  });
+
+  describe('seafood', () => {
+    const chicken = food('chicken', { name: 'Chicken' });
+    const tuna = food('tuna', { name: 'Tuna' });
+    const salmon = food('salmon', { name: 'Salmon' });
+
+    it('comes first', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco', 1)], products: [chicken, tuna], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['tuna']);
+    });
+
+    it('alternates with other food when there is only one seafood', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco', 1)], products: [chicken, tuna], events: [], now: NOW, days: 4 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['tuna', 'chicken', 'tuna', 'chicken']);
+    });
+
+    it('rotates among seafood foods and leaves other food out', () => {
+      const plan = planMeals({ ...base, pets: [cat('coco', 1)], products: [chicken, tuna, salmon], events: [], now: NOW, days: 4 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['salmon', 'tuna', 'salmon', 'tuna']);
+    });
+
+    it('follows my seafood choice over the name', () => {
+      const products = [food('t', { name: 'Tuna', seafood: false }), food('c', { name: 'Chicken', seafood: true })];
+      const plan = planMeals({ ...base, pets: [cat('coco', 1)], products, events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['c']);
+    });
   });
 });

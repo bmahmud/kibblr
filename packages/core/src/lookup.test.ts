@@ -45,6 +45,7 @@ describe('lookupFormInput', () => {
       startingCount: '1',
       petIds: [],
       reorderUrl: '',
+      seafood: null,
     });
     expect(lookupFormInput(fancyFeast, 'kg', '12')).toMatchObject({
       sizeValue: '85',
