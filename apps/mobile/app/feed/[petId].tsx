@@ -1,4 +1,5 @@
-import { CONTAINER_LABELS, PLANNED_CATEGORIES, formatCount, lastPortion, mealsToday, parseNumber } from '@kibblr/core';
+import { CONTAINER_LABELS, PLANNED_CATEGORIES, feedingsToday, formatCount, lastPortion, parseNumber } from '@kibblr/core';
+import type { Feeding } from '@kibblr/core';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -68,7 +69,46 @@ export default function FeedScreen() {
   const portionChoice = choice ?? defaultChoice;
   const customText = custom ?? String(remembered);
   const portionText = portionChoice === 'custom' ? customText : portionChoice;
-  const done = mealsToday(events, petId, new Date());
+  const logged = feedingsToday(events, petId, new Date());
+  const done = logged.length;
+  const byId = new Map(products.map((p) => [p.id, p]));
+
+  function feedingLabel(feeding: Feeding) {
+    const food = byId.get(feeding.productId);
+    const name = food?.name ?? 'A deleted food';
+    const amount = food ? formatCount(feeding.portion, food.container) : String(feeding.portion);
+    return { name, amount };
+  }
+
+  // A wrong or extra feeding comes out here: its portion goes back in stock (spec 6.11).
+  function confirmRemove(feeding: Feeding) {
+    const { name, amount } = feedingLabel(feeding);
+    Alert.alert('Remove this feeding?', `${amount} of ${name} goes back into stock.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void actions.removeFeeding(feeding, name) },
+    ]);
+  }
+
+  function confirmRemoveAll() {
+    Alert.alert(
+      `Remove all of today's feedings for ${pet?.name ?? 'this pet'}?`,
+      'Their food goes back into stock and today starts over.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove all',
+          style: 'destructive',
+          onPress: () =>
+            void (async () => {
+              // Newest first, one at a time: each is its own stock transaction.
+              for (const feeding of [...logged].reverse()) {
+                if (!(await actions.removeFeeding(feeding, feedingLabel(feeding).name))) return;
+              }
+            })(),
+        },
+      ],
+    );
+  }
 
   async function log() {
     if (!product) return;
@@ -124,6 +164,65 @@ export default function FeedScreen() {
           </Text>
         </View>
       </View>
+
+      {logged.length > 0 ? (
+        <View style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text accessibilityRole="header" style={[typography.caption, { color: colors.textMuted }]}>
+              Logged today
+            </Text>
+            {logged.length > 1 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove all of today's feedings for ${pet.name}`}
+                onPress={confirmRemoveAll}
+                hitSlop={8}
+                style={{ minHeight: touchTarget - 16, justifyContent: 'center' }}>
+                <Text style={[typography.caption, { color: colors.statusOut, fontWeight: '700' }]}>Remove all</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {logged.map((feeding, i) => {
+            const { name, amount } = feedingLabel(feeding);
+            const time = feeding.at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            return (
+              <View
+                key={`${feeding.productId}-${String(feeding.at.getTime())}-${String(i)}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.md,
+                  paddingVertical: spacing.sm,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.lg,
+                  backgroundColor: colors.surface,
+                }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>
+                    {mealName(i + 1, pet.mealsPerDay)} · {time} · {amount}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${mealName(i + 1, pet.mealsPerDay)}: ${amount} of ${name} at ${time}`}
+                  onPress={() => confirmRemove(feeding)}
+                  hitSlop={8}
+                  style={({ pressed }) => ({
+                    minHeight: touchTarget - 8,
+                    justifyContent: 'center',
+                    paddingHorizontal: spacing.sm,
+                    opacity: pressed ? 0.6 : 1,
+                  })}>
+                  <Text style={[typography.bodyStrong, { color: colors.statusOut }]}>Remove</Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       {foods.length === 0 ? (
         <Text style={[typography.body, { color: colors.textMuted }]}>
