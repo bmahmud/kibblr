@@ -91,7 +91,7 @@ function dark(base: Base): ColorTokens {
   };
 }
 
-export type ThemeId = 'kibble' | 'ocean' | 'sage' | 'berry';
+export type ThemeId = 'kibble' | 'ocean' | 'peach' | 'berry';
 
 export type ColorTheme = { id: ThemeId; label: string; light: ColorTokens; dark: ColorTokens };
 
@@ -158,32 +158,32 @@ export const THEMES: readonly ColorTheme[] = [
     }),
   },
   {
-    id: 'sage',
-    label: 'Sage',
+    id: 'peach',
+    label: 'Peach',
     light: light({
-      background: '#F3F6F1',
+      background: '#FBF3EC',
       surface: '#FFFFFF',
-      surfaceRaised: '#E7ECE3',
-      border: '#D7DFD1',
-      text: '#131A11',
-      textMuted: '#55604C',
-      primary: '#3A6F47',
+      surfaceRaised: '#F7E9E0',
+      border: '#F3DED3',
+      text: '#2B1D17',
+      textMuted: '#6B564D',
+      primary: '#BF4A33',
       onPrimary: '#FFFFFF',
       imageTile: '#FFFFFF',
-      accentSoft: '#E9F2EA',
-      shadow: 'rgba(30,60,35,0.08)',
+      accentSoft: '#FDE7DD',
+      shadow: 'rgba(190,90,60,0.10)',
     }),
     dark: dark({
-      background: '#111510',
-      surface: '#192017',
-      surfaceRaised: '#242C21',
-      border: '#242C21',
-      text: '#F1F5EE',
-      textMuted: '#9DA895',
-      primary: '#86C495',
-      onPrimary: '#111510',
-      imageTile: '#EFF2EC',
-      accentSoft: '#1C2A1E',
+      background: '#1A1210',
+      surface: '#251B17',
+      surfaceRaised: '#31241F',
+      border: '#31241F',
+      text: '#FBF1EB',
+      textMuted: '#B9A69D',
+      primary: '#FF9478',
+      onPrimary: '#1A1210',
+      imageTile: '#F7EFEA',
+      accentSoft: '#3A221A',
       shadow: 'transparent',
     }),
   },
