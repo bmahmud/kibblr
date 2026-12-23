@@ -309,7 +309,7 @@ Notification toggle and hour, default low-stock days, weight unit, sign out, del
   - Photos are flagged (`hasPhoto`), not embedded, and member ids are left out.
   - iOS shares a file (Save to Files); Android shares the text.
 - **Delete account** (App Store guideline 5.1.1(v)): a screen that lists what goes, suggests Export first, and asks for the password (Firebase needs a recent sign-in). It deletes ratings, products, pets and events, then the household and `users/{uid}`, cancels this phone's reminders, then deletes the login.
-- **Appearance** (System / Light / Dark) and **Color theme** (Kibble, Ocean, Sage, Berry; each tints backgrounds and the accent, in light and dark). Saved per phone, not per household. Built ahead of Phase 7.
+- **Appearance** (System / Light / Dark) and **Color theme** (Kibble, Ocean, Peach, Berry; each tints backgrounds and the accent, in light and dark; a phone that had the retired Sage theme falls back to Kibble). Saved per phone, not per household. Built ahead of Phase 7.
 
 ### 6.9 History
 Chronological events with filter by product and pet; each row shows delta, method, and note. A feeding row also names the pet ("Feeding · Coco"); archived pets keep their name, and a deleted pet shows nothing.
