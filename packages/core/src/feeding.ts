@@ -17,7 +17,9 @@ export type Feeding = { petId: string; productId: string; portion: number; at: D
 /**
  * Feedings that were not undone, oldest first. An undo is an `add` with note
  * "undo", method `feeding`, the same pet and product; it cancels the latest
- * earlier feeding of that pet and product.
+ * earlier feeding of that pet and product with the same portion, or failing
+ * that the latest one of that pet and product. Matching the portion lets an
+ * earlier feeding be removed later, not only the last one (spec 6.11).
  */
 export function standingFeedings(events: readonly FeedEvent[]): Feeding[] {
   const sorted = [...events]
@@ -30,22 +32,30 @@ export function standingFeedings(events: readonly FeedEvent[]): Feeding[] {
     if (event.type === 'remove') {
       standing.push({ petId, productId: event.productId, portion: -event.delta, at: event.createdAt });
     } else if (event.type === 'add' && event.note === 'undo') {
-      for (let i = standing.length - 1; i >= 0; i--) {
+      let exact = -1;
+      let latest = -1;
+      for (let i = standing.length - 1; i >= 0 && exact < 0; i--) {
         const f = standing[i];
-        if (f && f.petId === petId && f.productId === event.productId) {
-          standing.splice(i, 1);
-          break;
-        }
+        if (!f || f.petId !== petId || f.productId !== event.productId) continue;
+        if (latest < 0) latest = i;
+        if (f.portion === event.delta) exact = i;
       }
+      const index = exact >= 0 ? exact : latest;
+      if (index >= 0) standing.splice(index, 1);
     }
   }
   return standing;
 }
 
+/** The pet's standing feedings since the start of today, oldest first (spec 6.11). */
+export function feedingsToday(events: readonly FeedEvent[], petId: string, now: Date): Feeding[] {
+  const start = startOfLocalDay(now).getTime();
+  return standingFeedings(events).filter((f) => f.petId === petId && f.at.getTime() >= start);
+}
+
 /** Meals the pet has had since the start of today (spec 6.11). */
 export function mealsToday(events: readonly FeedEvent[], petId: string, now: Date): number {
-  const start = startOfLocalDay(now).getTime();
-  return standingFeedings(events).filter((f) => f.petId === petId && f.at.getTime() >= start).length;
+  return feedingsToday(events, petId, now).length;
 }
 
 /** The pet's latest standing portion of a product, in packages; null if never fed. */
