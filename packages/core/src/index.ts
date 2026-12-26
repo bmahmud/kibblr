@@ -91,6 +91,7 @@ export type { PetDraft, PetFields, PetFormResult } from './pets';
 export {
   NEW_PRODUCT_DAYS,
   PLANNED_CATEGORIES,
+  feedingsToday,
   isNewProduct,
   lastPortion,
   mealsToday,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isNewProduct, lastPortion, mealsToday, NEW_PRODUCT_DAYS, planMeals } from './feeding';
+import { feedingsToday, isNewProduct, lastPortion, mealsToday, NEW_PRODUCT_DAYS, planMeals } from './feeding';
 import type { FeedEvent, PlanProduct } from './feeding';
 
 const NOW = new Date(2026, 11, 20, 18, 0);
@@ -41,6 +41,39 @@ describe('mealsToday edge cases', () => {
   it('cancels a feeding even when the undo has the same time and is listed first', () => {
     const t = at(0, 9);
     expect(mealsToday([undo('coco', 'a', 1, t), fed('coco', 'a', 1, t)], 'coco', NOW)).toBe(0);
+  });
+});
+
+describe('feedingsToday', () => {
+  it("lists the pet's standing feedings since the start of today, oldest first", () => {
+    const events = [
+      fed('coco', 'b', 0.5, at(0, 13)),
+      fed('coco', 'a', 1, at(0, 8)),
+      fed('coco', 'a', 1, at(1, 19)),
+      fed('milo', 'a', 1, at(0, 9)),
+    ];
+    expect(feedingsToday(events, 'coco', NOW)).toEqual([
+      { petId: 'coco', productId: 'a', portion: 1, at: at(0, 8) },
+      { petId: 'coco', productId: 'b', portion: 0.5, at: at(0, 13) },
+    ]);
+  });
+
+  it('leaves out a removed feeding', () => {
+    const events = [fed('coco', 'a', 1, at(0, 8)), undo('coco', 'a', 1, at(0, 9))];
+    expect(feedingsToday(events, 'coco', NOW)).toEqual([]);
+  });
+});
+
+describe('removing an earlier feeding', () => {
+  it('cancels the feeding with the same portion, not just the latest one', () => {
+    const events = [fed('coco', 'a', 0.5, at(0, 8)), fed('coco', 'a', 1, at(0, 13)), undo('coco', 'a', 0.5, at(0, 14))];
+    expect(feedingsToday(events, 'coco', NOW)).toEqual([{ petId: 'coco', productId: 'a', portion: 1, at: at(0, 13) }]);
+    expect(lastPortion(events, 'coco', 'a')).toBe(1);
+  });
+
+  it('falls back to the latest feeding of that food when no portion matches', () => {
+    const events = [fed('coco', 'a', 0.5, at(0, 8)), fed('coco', 'a', 1, at(0, 13)), undo('coco', 'a', 0.75, at(0, 14))];
+    expect(feedingsToday(events, 'coco', NOW)).toEqual([{ petId: 'coco', productId: 'a', portion: 0.5, at: at(0, 8) }]);
   });
 });
 

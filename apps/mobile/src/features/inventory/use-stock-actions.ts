@@ -1,5 +1,5 @@
-import { undoDelta } from '@kibblr/core';
-import type { EventMethod } from '@kibblr/core';
+import { formatCount, undoDelta } from '@kibblr/core';
+import type { EventMethod, Feeding } from '@kibblr/core';
 
 import { useToast } from '@/components/toast';
 import type { ToastOptions } from '@/components/toast';
@@ -77,5 +77,28 @@ export function useStockActions(notify?: (options: ToastOptions) => void) {
       extra: Pick<ToastOptions, 'secondary'> = {},
     ) => run(() => applyStockChange(ctx, { productId, delta, method, petId }), method, petId, extra),
     setOnHand: (productId: string, target: number) => run(() => setOnHand(ctx, { productId, target }), 'manual'),
+    /**
+     * Removes an earlier feeding (spec 6.11): puts the portion back in stock
+     * as a feeding "undo", which `standingFeedings` pairs with it. Never
+     * prompts for a rating. Resolves to false if it failed.
+     */
+    removeFeeding: async (feeding: Feeding, productName: string) => {
+      try {
+        const result = await applyStockChange(ctx, {
+          productId: feeding.productId,
+          delta: feeding.portion,
+          method: 'feeding',
+          petId: feeding.petId,
+          note: 'undo',
+        });
+        show({
+          message: `Removed the feeding. ${formatCount(result.change.applied, result.product.container)} of ${productName} back in stock.`,
+        });
+        return true;
+      } catch (error) {
+        show({ message: inventoryErrorMessage(error), tone: 'error' });
+        return false;
+      }
+    },
   };
 }
