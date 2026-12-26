@@ -95,6 +95,8 @@ export const productSchema = z.object({
   photo: photoSchema,
   /** Seafood for the meal plan; null means "from the name" (spec 8). */
   seafood: z.boolean().nullable().default(null),
+  /** Only ever planned for dinner, and may then repeat every day (spec 6.11). */
+  dinnerOnly: z.boolean().default(false),
   source: z.enum(['manual', 'lookup']),
   archived: z.boolean(),
   createdAt: timestamp,

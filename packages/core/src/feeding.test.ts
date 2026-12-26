@@ -86,6 +86,7 @@ describe('planMeals', () => {
     verdict: 'undecided',
     petIds: [],
     seafood: null,
+    dinnerOnly: false,
     ...extra,
   });
   const cat = (id: string, mealsPerDay = 2) => ({ id, species: 'cat' as const, mealsPerDay });
@@ -305,6 +306,63 @@ describe('planMeals', () => {
     const plan = planMeals({ ...base, pets, products: [food('a', { onHand: 1 }), food('b')], events: [], now: NOW, days: 1 });
     expect(ids(plan.get('bun') ?? [])).toEqual(['a']);
     expect(ids(plan.get('tweet') ?? [])).toEqual(['b']);
+  });
+
+  describe('dinner only', () => {
+    const broth = food('m', { name: 'Mackerel, Shrimp & Mussel in Broth', dinnerOnly: true });
+
+    it('is never planned for breakfast', () => {
+      const plan = planMeals({ ...base, pets: [coco], products: [broth, food('a')], events: [], now: NOW, days: 3 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'm', 'a', 'm', 'a', 'm']);
+    });
+
+    it('comes first at dinner every day while breakfast rotates', () => {
+      const products = [broth, food('a'), food('b'), food('c')];
+      const plan = planMeals({ ...base, pets: [coco], products, events: [], now: NOW, days: 3 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'm', 'b', 'm', 'c', 'm']);
+    });
+
+    it('repeats every day for a pet fed once a day', () => {
+      const events = [fed('coco', 'm', 1, at(1, 19))];
+      const plan = planMeals({ ...base, pets: [cat('coco', 1)], products: [broth, food('a')], events, now: NOW, days: 3 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['m', 'm', 'm']);
+    });
+
+    it('leaves breakfast empty when it is the only food', () => {
+      const plan = planMeals({ ...base, pets: [coco], products: [broth], events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual([null, 'm']);
+    });
+
+    it('is the third meal for a pet fed four times a day', () => {
+      const products = [broth, food('a'), food('b'), food('c')];
+      const plan = planMeals({ ...base, pets: [cat('coco', 4)], products, events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b', 'm', 'c']);
+    });
+
+    it('is not planned for pets sharing a meal when it is not dinner for all of them', () => {
+      const pets = [cat('coco', 2), cat('kiki', 3)];
+      const products = [broth, food('a'), food('b'), food('c')];
+      const plan = planMeals({ ...base, pets, products, events: [], now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['a', 'b']);
+      expect(ids(plan.get('kiki') ?? [])).toEqual(['a', 'b', 'm']);
+    });
+  });
+
+  describe('not the same food every day', () => {
+    const chicken = food('chicken', { name: 'Chicken' });
+    const tuna = food('tuna', { name: 'Tuna' });
+    const salmon = food('salmon', { name: 'Salmon' });
+
+    it("avoids yesterday's foods, even over seafood", () => {
+      const plan = planMeals({ ...base, pets: [coco], products: [chicken, tuna, salmon], events: [], now: NOW, days: 2 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['salmon', 'tuna', 'chicken', 'salmon']);
+    });
+
+    it('reads yesterday from the feeding history', () => {
+      const events = [fed('coco', 'tuna', 1, at(1, 8)), fed('coco', 'salmon', 1, at(1, 19))];
+      const plan = planMeals({ ...base, pets: [coco], products: [chicken, tuna, salmon], events, now: NOW, days: 1 });
+      expect(ids(plan.get('coco') ?? [])).toEqual(['chicken', 'tuna']);
+    });
   });
 
   describe('seafood', () => {

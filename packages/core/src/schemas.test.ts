@@ -40,6 +40,7 @@ const product = {
   imageUrl: null,
   photo: null,
   seafood: null,
+  dinnerOnly: false,
   source: 'manual',
   archived: false,
   createdAt: now,

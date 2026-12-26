@@ -87,6 +87,7 @@ export default function NewProductScreen() {
         petIds: [],
         reorderUrl: '',
         seafood: null,
+        dinnerOnly: false,
       };
 
   return (

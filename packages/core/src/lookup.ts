@@ -52,6 +52,7 @@ export function lookupFormInput(
       petIds: [],
       reorderUrl: null,
       seafood: null,
+      dinnerOnly: false,
     },
     preferred,
   );

@@ -20,6 +20,7 @@ function product(id: string, overrides: Partial<Product> = {}): WithId<Product> 
     petIds: [],
     reorderUrl: null,
     seafood: null,
+    dinnerOnly: false,
   });
   return { ...draft, id, onHand: 3, createdAt: created, updatedAt: created, ...overrides };
 }
