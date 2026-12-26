@@ -16,7 +16,15 @@ import { useScanSettings } from './scan-store';
 import type { ScanMode } from './scan-store';
 
 /** What the result card shows: the same shape as a toast, so stock actions can report to it. */
-export type ScanResult = ToastOptions;
+export type ScanResult = ToastOptions & {
+  /** After a scan's stock change: what changed, for the card's photo, "+1 can" and "5 → 6 cans". */
+  stock?: {
+    product: Pick<Product, 'name' | 'imageUrl' | 'photo' | 'category' | 'container'>;
+    applied: number;
+    before: number;
+    after: number;
+  };
+};
 
 /** A bag or tub scanned in Use mode, waiting for "how much?". */
 export type PendingUse = { product: WithId<Product>; multiplier: number };
@@ -80,7 +88,13 @@ export function useScanFlow() {
     askForRemindersAfterScan();
     if (outcome.eventId !== null) {
       const left = `${formatCount(outcome.after, product.container)} on hand now.`;
-      setResult((current) => current && { ...current, message: `${current.message} ${left}` });
+      const stock = {
+        product: outcome.product,
+        applied: outcome.change.applied,
+        before: outcome.before,
+        after: outcome.after,
+      };
+      setResult((current) => current && { ...current, message: `${current.message} ${left}`, stock });
     }
     return true;
   }

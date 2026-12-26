@@ -248,6 +248,8 @@ Tabs: **Inventory**, **Shopping**, **Pets**, **Settings**. A floating **Scan** b
 - List of non-archived products grouped by status: **New**, **Low / Out**, **OK**.
 - **Low / Out** is folded into one row ("1 out · 3 running low") that opens the list in place; it starts closed each launch. While a search, category or pet filter is on, the group shows its matches open, so search never hides a product.
 - **New**: a product is new for 3 days after `createdAt`, or until I open it on this phone (opened ids are kept on the phone, like the theme). New products get a NEW badge and their own section at the top; their low or out badge still shows. `isNewProduct` in `packages/core`.
+- **Added today**: a product I added to today by scan or by hand shows a "+2 today" badge until midnight (`addedToday` in `packages/core`: scan and manual adds since the start of today, less their undos; undos of uses or feedings and counted adjustments don't count). Its row is read as "…, 2 cans added today".
+- **Scanner result**: after a scan adds or uses stock, the result card shows the product's photo and name, a big "+1 can" (or "−1 can"), and "5 → 6 cans on hand", with Undo. Screen readers hear the full message.
 - Each row: name, brand and size (e.g. "Fancy Feast · 3 oz can"), on-hand count (e.g. "12 cans"), runway ("~9 days" when `dailyUsage` is known), verdict badge, pet avatars.
 - Search and filter by pet and category.
 - Row swipe: quick **-** (use) and **+** (add) one package.
