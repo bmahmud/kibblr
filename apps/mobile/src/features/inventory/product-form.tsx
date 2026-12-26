@@ -202,6 +202,24 @@ Barcode ${barcode}` : ''}
         </View>
       ) : null}
 
+      {PLANNED_CATEGORIES.has(form.category) ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>Dinner only</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>
+              Never planned for breakfast. Can be dinner every day.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Dinner only"
+            value={form.dinnerOnly}
+            onValueChange={(dinnerOnly) => update({ dinnerOnly })}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            ios_backgroundColor={colors.border}
+          />
+        </View>
+      ) : null}
+
       <TextField
         label="Store link (optional)"
         value={form.reorderUrl}

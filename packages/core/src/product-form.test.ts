@@ -15,7 +15,7 @@ const valid: ProductFormInput = {
   startingCount: '12',
   petIds: ['pet-1'],
   reorderUrl: '',
-  seafood: null,
+  seafood: null, dinnerOnly: false,
 };
 
 describe('validateProductForm', () => {
@@ -30,7 +30,7 @@ describe('validateProductForm', () => {
         size: { amount: 85, unit: 'g' },
         petIds: ['pet-1'],
         reorderUrl: null,
-        seafood: null,
+        seafood: null, dinnerOnly: false,
       },
       startingCount: 12,
     });
@@ -127,6 +127,13 @@ describe('validateProductForm', () => {
   });
 });
 
+describe('validateProductForm dinner only', () => {
+  it('passes the dinner-only choice through', () => {
+    const result = validateProductForm({ ...valid, dinnerOnly: true });
+    expect(result.ok && result.fields.dinnerOnly).toBe(true);
+  });
+});
+
 describe('validateProductForm seafood', () => {
   it('passes the seafood choice through', () => {
     const result = validateProductForm({ ...valid, seafood: true });
@@ -154,7 +161,7 @@ describe('newProductDraft', () => {
       reorderUrl: null,
       imageUrl: null,
       photo: null,
-      seafood: null,
+      seafood: null, dinnerOnly: false,
       source: 'manual',
       archived: false,
     });
@@ -202,7 +209,7 @@ describe('productFormValues', () => {
           size: { amount: 7257, unit: 'g' },
           petIds: ['pet-1'],
           reorderUrl: 'https://chewy.com/kibble',
-          seafood: true,
+          seafood: true, dinnerOnly: false,
         },
         'lb',
       ),
@@ -217,13 +224,13 @@ describe('productFormValues', () => {
       startingCount: '',
       petIds: ['pet-1'],
       reorderUrl: 'https://chewy.com/kibble',
-      seafood: true,
+      seafood: true, dinnerOnly: false,
     });
   });
 
   it("leaves the size blank and starts on the container's default unit when there is none", () => {
     const values = productFormValues(
-      { name: 'Pate', brand: '', category: 'pate', container: 'can', size: null, petIds: [], reorderUrl: null, seafood: null },
+      { name: 'Pate', brand: '', category: 'pate', container: 'can', size: null, petIds: [], reorderUrl: null, seafood: null, dinnerOnly: false },
       'kg',
     );
     expect(values.sizeValue).toBe('');
@@ -239,7 +246,7 @@ describe('productFormValues', () => {
     ] as const) {
       for (const preferred of ['lb', 'kg'] as const) {
         const values = productFormValues(
-          { name: 'X', brand: '', category: 'wet', container: 'can', size, petIds: [], reorderUrl: null, seafood: null },
+          { name: 'X', brand: '', category: 'wet', container: 'can', size, petIds: [], reorderUrl: null, seafood: null, dinnerOnly: false },
           preferred,
         );
         const result = validateProductForm(values);

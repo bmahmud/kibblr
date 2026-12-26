@@ -292,6 +292,7 @@ function ProductDetail({ product }: { product: WithId<Product> }) {
             {[
               product.brand || CATEGORY_DISPLAY[product.category].label,
               PLANNED_CATEGORIES.has(product.category) && isSeafood(product) ? 'Seafood' : null,
+              PLANNED_CATEGORIES.has(product.category) && product.dinnerOnly ? 'Dinner only' : null,
             ]
               .filter(Boolean)
               .join(' · ')}

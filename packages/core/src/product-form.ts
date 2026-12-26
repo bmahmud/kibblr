@@ -23,6 +23,8 @@ export type ProductFormInput = {
   reorderUrl: string;
   /** My seafood choice; null means "from the name". */
   seafood: boolean | null;
+  /** Only planned for dinner, and may repeat every day. */
+  dinnerOnly: boolean;
 };
 
 export type ProductFormErrors = Partial<Record<'name' | 'brand' | 'size' | 'startingCount' | 'reorderUrl', string>>;
@@ -30,7 +32,7 @@ export type ProductFormErrors = Partial<Record<'name' | 'brand' | 'size' | 'star
 /** The fields the form edits. */
 export type ProductFields = Pick<
   Product,
-  'name' | 'brand' | 'category' | 'container' | 'size' | 'petIds' | 'reorderUrl' | 'seafood'
+  'name' | 'brand' | 'category' | 'container' | 'size' | 'petIds' | 'reorderUrl' | 'seafood' | 'dinnerOnly'
 >;
 
 const webUrl = z.url({ protocol: /^https?$/, hostname: /\./ });
@@ -108,6 +110,7 @@ export function validateProductForm(input: ProductFormInput): ProductFormResult 
       petIds: input.petIds,
       reorderUrl: reorderUrl ?? null,
       seafood: input.seafood,
+      dinnerOnly: input.dinnerOnly,
     },
     startingCount,
   };
@@ -168,5 +171,6 @@ export function productFormValues(product: ProductFields, preferred: 'lb' | 'kg'
     petIds: product.petIds,
     reorderUrl: product.reorderUrl ?? '',
     seafood: product.seafood,
+    dinnerOnly: product.dinnerOnly,
   };
 }

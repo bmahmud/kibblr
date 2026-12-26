@@ -92,6 +92,7 @@ export {
   NEW_PRODUCT_DAYS,
   PLANNED_CATEGORIES,
   feedingsToday,
+  isDinner,
   isNewProduct,
   lastPortion,
   mealsToday,

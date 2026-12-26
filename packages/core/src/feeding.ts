@@ -80,7 +80,7 @@ export function isNewProduct(
 /** Food types the plan rotates (spec 6.11); dry food, treats and supplements are not planned. */
 export const PLANNED_CATEGORIES: ReadonlySet<string> = new Set(['wet', 'pate']);
 
-export type PlanProduct = Pick<Product, 'name' | 'category' | 'onHand' | 'archived' | 'verdict' | 'petIds' | 'seafood'> & {
+export type PlanProduct = Pick<Product, 'name' | 'category' | 'onHand' | 'archived' | 'verdict' | 'petIds' | 'seafood' | 'dinnerOnly'> & {
   id: string;
 };
 export type PlanPet = { id: string; species: Species; mealsPerDay: number };
@@ -103,6 +103,11 @@ export type PlanInput = {
 /** A loved food counts as this many times as overdue, so it comes up about twice as often (spec 8). */
 const LOVED_WEIGHT = 2;
 
+/** True when `meal` (1-based) is dinner for a pet fed `perDay` times: the last meal, or the third of four (spec 6.11). */
+export function isDinner(meal: number, perDay: number): boolean {
+  return meal === (perDay >= 4 ? 3 : perDay);
+}
+
 /** True when `product` can be planned for `petId` at all (ignoring stock left in the plan). */
 function eligible(product: PlanProduct, petId: string, refused: ReadonlySet<string> | undefined): boolean {
   return (
@@ -117,13 +122,18 @@ function eligible(product: PlanProduct, petId: string, refused: ReadonlySet<stri
 
 /**
  * The meal plan (spec section 8): per pet, today's remaining meals and then
- * `mealsPerDay` a day. Cats share one plan and dogs share one plan; seafood
- * comes first; foods rotate (loved ones about twice as often); and the plan
+ * `mealsPerDay` a day. Cats share one plan and dogs share one plan;
+ * dinner-only foods are kept for dinner, where they lead and may repeat
+ * daily; foods already eaten that day, then those eaten the day before, wait;
+ * then seafood comes first; foods rotate (loved ones about twice as often); and the plan
  * never uses more than is on hand. Deterministic for the same input.
  */
 export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
   const feedings = standingFeedings(input.events);
   const todayStart = startOfLocalDay(input.now).getTime();
+  const yesterdayStart = startOfLocalDay(
+    new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate() - 1, 12),
+  ).getTime();
   const stock = new Map(input.products.map((p) => [p.id, p.onHand]));
 
   type PetState = {
@@ -136,6 +146,8 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     portion: Map<string, number>;
     previous: string | null;
     eatenOnDay: Set<string>;
+    /** Foods eaten (or planned) the day before the day being planned. */
+    eatenYesterday: Set<string>;
     doneToday: number;
     slots: MealSlot[];
   };
@@ -149,6 +161,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
       portion.set(f.productId, f.portion);
     });
     const today = mine.filter((f) => f.at.getTime() >= todayStart);
+    const yesterday = mine.filter((f) => f.at.getTime() >= yesterdayStart && f.at.getTime() < todayStart);
     return {
       pet,
       candidates: input.products.filter((p) => eligible(p, pet.id, input.refused.get(pet.id))),
@@ -157,6 +170,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
       portion,
       previous: mine.at(-1)?.productId ?? null,
       eatenOnDay: new Set(today.map((f) => f.productId)),
+      eatenYesterday: new Set(yesterday.map((f) => f.productId)),
       doneToday: today.length,
       slots: [],
     };
@@ -180,6 +194,11 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     const lovedBy = (id: string) => members.some((state) => input.loved.get(state.pet.id)?.has(id) === true);
     const wasPrevious = (id: string) => members.some((state) => state.previous === id);
     const eatenToday = (id: string) => members.some((state) => state.eatenOnDay.has(id));
+    const dinner = members.every((state) => isDinner(meal, state.pet.mealsPerDay));
+    // A dinner-only food leads at dinner and may repeat daily; any other food yesterday waits.
+    const dinnerFirst = (p: PlanProduct) => dinner && p.dinnerOnly;
+    const eatenYesterday = (p: PlanProduct) =>
+      !p.dinnerOnly && members.some((state) => state.eatenYesterday.has(p.id));
     // How overdue a food is: meals since a member last had it (the most recent member counts;
     // never: Infinity), doubled when any member loved it.
     const overdue = (id: string) => {
@@ -193,13 +212,17 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     };
     const options = first.candidates.filter(
       (p) =>
-        rest.every((state) => state.candidates.some((c) => c.id === p.id)) && (stock.get(p.id) ?? 0) >= need(p.id),
+        (dinner || !p.dinnerOnly) &&
+        rest.every((state) => state.candidates.some((c) => c.id === p.id)) &&
+        (stock.get(p.id) ?? 0) >= need(p.id),
     );
     options.sort(
       (a, b) =>
+        Number(dinnerFirst(b)) - Number(dinnerFirst(a)) ||
         Number(wasPrevious(a.id)) - Number(wasPrevious(b.id)) ||
-        Number(!isSeafood(a)) - Number(!isSeafood(b)) ||
         Number(eatenToday(a.id)) - Number(eatenToday(b.id)) ||
+        Number(eatenYesterday(a)) - Number(eatenYesterday(b)) ||
+        Number(!isSeafood(a)) - Number(!isSeafood(b)) ||
         // Two never-eaten foods give Infinity - Infinity = NaN, which is falsy, so the next rule decides.
         overdue(b.id) - overdue(a.id) ||
         Number(!lovedBy(a.id)) - Number(!lovedBy(b.id)) ||
@@ -227,6 +250,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
   for (let day = 0; day < input.days; day++) {
     if (day > 0) {
       for (const state of states) {
+        state.eatenYesterday = state.eatenOnDay;
         state.eatenOnDay = new Set();
       }
     }
