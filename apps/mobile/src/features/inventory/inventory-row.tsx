@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { AddedBadge } from '@/components/added-badge';
 import { NewBadge } from '@/components/new-badge';
 import { PetAvatars } from '@/components/pet-avatars';
 import { ProductImage } from '@/components/product-image';
@@ -25,6 +26,8 @@ type Props = {
   pets: ComponentProps<typeof PetAvatars>['pets'];
   /** Added in the last 3 days and not yet opened (spec 6.2). */
   isNew: boolean;
+  /** Packages added today by scan or by hand, if any (spec 6.2). */
+  addedToday: number | null;
   /** One package either way (the swipe step). */
   onAdd: () => void;
   onUse: () => void;
@@ -43,7 +46,7 @@ const RUNWAY_BAR_DAYS = 14;
  * The card is a plain Pressable, not `<Link asChild>`: Link's slot drops a
  * style function, which loses the card's background and layout.
  */
-export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd, onUse }: Props) {
+export function InventoryRow({ product, status, runway, unit, pets, isNew, addedToday, onAdd, onUse }: Props) {
   const { colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const label = CONTAINER_LABELS[product.container];
   const count = roundCount(product.onHand);
@@ -100,7 +103,7 @@ export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd
           renderRightActions={(_progress, _translation, methods) => action('use', methods)}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${isNew ? 'new, ' : ''}${product.name}${subtitle ? `, ${subtitle}` : ''}, ${onHand} on hand${left ? `, ${left} left` : ''}, ${status}`}
+            accessibilityLabel={`${isNew ? 'new, ' : ''}${product.name}${subtitle ? `, ${subtitle}` : ''}, ${onHand} on hand${addedToday ? `, ${formatCount(addedToday, product.container)} added today` : ''}${left ? `, ${left} left` : ''}, ${status}`}
             accessibilityHint="Opens the product. Swipe for quick add or use."
             accessibilityActions={[
               { name: 'increment', label: `Add 1 ${label.one}` },
@@ -154,9 +157,10 @@ export function InventoryRow({ product, status, runway, unit, pets, isNew, onAdd
                   />
                 </View>
               ) : null}
-              {status === 'ok' && product.verdict === 'undecided' && pets.length === 0 && !isNew ? null : (
+              {status === 'ok' && product.verdict === 'undecided' && pets.length === 0 && !isNew && !addedToday ? null : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs }}>
                   {isNew ? <NewBadge /> : null}
+                  {addedToday ? <AddedBadge count={addedToday} container={product.container} /> : null}
                   {status === 'ok' ? null : <StatusBadge status={status} />}
                   <VerdictBadge verdict={product.verdict} />
                   <PetAvatars pets={pets} />

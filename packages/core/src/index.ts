@@ -118,3 +118,5 @@ export type { ShoppingItem, ShoppingProduct } from './shopping';
 
 export { buildExport, eventsForPet, exportFileName } from './export';
 export type { ExportInput, KibblrExport } from './export';
+export { addedToday } from './added';
+export type { AddedEvent } from './added';

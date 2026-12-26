@@ -1,6 +1,8 @@
+import { formatCount, formatCountDelta, roundCount } from '@kibblr/core';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 
+import { ProductImage } from '@/components/product-image';
 import { TOAST_MS } from '@/components/toast';
 import { useTheme } from '@/theme';
 
@@ -44,7 +46,11 @@ export function ResultCard({ result, onDismiss, sticky = false }: Props) {
         borderLeftWidth: 4,
         borderLeftColor: error ? colors.statusOut : colors.statusOk,
       }}>
-      <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{result.message}</Text>
+      {result.stock ? (
+        <StockChange stock={result.stock} message={result.message} />
+      ) : (
+        <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{result.message}</Text>
+      )}
       {result.secondary ? (
         <Pressable
           accessibilityRole="button"
@@ -75,6 +81,37 @@ export function ResultCard({ result, onDismiss, sticky = false }: Props) {
           <Text style={[typography.bodyStrong, { color: colors.primary }]}>{result.action.label}</Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * A scan's stock change at a glance: the product, a big "+1 can" and
+ * "5 → 6 cans", so adding to stock I already have is plain to see (spec 6.3).
+ * Screen readers get the message.
+ */
+function StockChange({ stock, message }: { stock: NonNullable<ScanResult['stock']>; message: string }) {
+  const { colors, spacing, typography } = useTheme();
+  const { product, applied, before, after } = stock;
+  const add = applied > 0;
+  return (
+    <View
+      accessible
+      accessibilityLabel={message}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <ProductImage imageUrl={product.imageUrl} photo={product.photo} category={product.category} size={56} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
+          {product.name}
+        </Text>
+        <Text
+          style={[typography.title, { color: add ? colors.statusOk : colors.text, fontVariant: ['tabular-nums'] }]}>
+          {formatCountDelta(applied, product.container)}
+        </Text>
+        <Text style={[typography.bodyStrong, { color: colors.text, fontVariant: ['tabular-nums'] }]}>
+          {String(roundCount(before))} → {formatCount(after, product.container)} on hand
+        </Text>
+      </View>
     </View>
   );
 }

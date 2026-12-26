@@ -1,8 +1,8 @@
-import { CATEGORIES, activePets, groupInventory, isNewProduct, runwayDays } from '@kibblr/core';
+import { CATEGORIES, activePets, addedToday, groupInventory, isNewProduct, runwayDays } from '@kibblr/core';
 import type { Category } from '@kibblr/core';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +17,7 @@ import { TabHeader } from '@/components/tab-header';
 import { useOpenedHydrated, useOpenedIds } from '@/features/feeding/opened-store';
 import { TodayCard } from '@/features/feeding/today-card';
 import { CATEGORY_DISPLAY } from '@/features/inventory/category';
-import { rateOf, useHouseholdSettings, useLearnedRates, useProducts } from '@/features/inventory/hooks';
+import { rateOf, useHouseholdSettings, useLearnedRates, useProducts, useRecentEvents } from '@/features/inventory/hooks';
 import { InventoryRow } from '@/features/inventory/inventory-row';
 import { LowStockFold } from '@/features/inventory/low-stock-fold';
 import { StockSummary } from '@/features/inventory/stock-summary';
@@ -35,12 +35,18 @@ const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   })),
 ];
 
+const NO_ADDED: ReadonlyMap<string, number> = new Map();
+
 export default function InventoryScreen() {
   const { scheme, colors, radius, spacing, typography, touchTarget, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const products = useProducts();
   const settings = useHouseholdSettings();
   const learned = rateOf(useLearnedRates());
+  // "+2 today" badges (spec 6.2); shares the recent-events listener with the learned rates.
+  const recent = useRecentEvents();
+  const recentData = recent.status === 'ready' ? recent.data : null;
+  const added = useMemo(() => (recentData ? addedToday(recentData, new Date()) : NO_ADDED), [recentData]);
   const actions = useStockActions();
   const openedIds = useOpenedIds();
   const openedLoaded = useOpenedHydrated();
@@ -213,6 +219,7 @@ export default function InventoryScreen() {
             runway={runwayDays(item.product, learned(item.product))}
             unit={settings.preferredWeightUnit}
             isNew={isNew(item)}
+            addedToday={added.get(item.product.id) ?? null}
             pets={item.product.petIds.flatMap((id) => {
               const pet = petsById.get(id);
               return pet ? [pet] : [];
