@@ -332,6 +332,36 @@ describe('planMeals', () => {
       expect(plan.get('coco')?.map((s) => [s.meal, s.productId])).toEqual([[2, 'b']]);
       expect(plan.get('milo')?.map((s) => [s.meal, s.productId])).toEqual([[1, 'a'], [2, 'b']]);
     });
+
+    it('give the other one the food the first one just had, not their own pick', () => {
+      const events = [fed('coco', 'b', 0.5, at(0, 8))];
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+      expect(plan.get('milo')?.map((s) => [s.meal, s.productId])).toEqual([[1, 'b'], [2, 'a']]);
+      expect(plan.get('coco')?.map((s) => [s.meal, s.productId])).toEqual([[2, 'a']]);
+    });
+
+    it("keep to the first one's food even when the other's history points elsewhere", () => {
+      const events = [
+        fed('milo', 'a', 1, at(3, 8)),
+        fed('milo', 'b', 1, at(1, 19)),
+        fed('coco', 'b', 0.5, at(0, 8)),
+      ];
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+      expect(plan.get('milo')?.[0]?.productId).toBe('b');
+    });
+
+    it("plan the other one's own food when the first one's does not suit them", () => {
+      const events = [fed('coco', 'b', 1, at(0, 8))];
+      const refused = new Map([['milo', new Set(['b'])]]);
+      const plan = planMeals({ ...base, refused, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b'), food('c')], events, now: NOW, days: 1 });
+      expect(plan.get('milo')?.[0]?.productId).toBe('a');
+    });
+
+    it("plan the other one's own food when too little of the first one's is left", () => {
+      const events = [fed('coco', 'b', 1, at(0, 8))];
+      const plan = planMeals({ ...base, pets: [cat('coco'), cat('milo')], products: [food('a'), food('b', { onHand: 0.5 }), food('c')], events, now: NOW, days: 1 });
+      expect(plan.get('milo')?.[0]?.productId).toBe('a');
+    });
   });
 
   it('never groups pets of species "other"', () => {
