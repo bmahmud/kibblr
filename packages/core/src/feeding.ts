@@ -100,6 +100,8 @@ export type PlanInput = {
   days: number;
 };
 
+const NO_FOODS: ReadonlySet<string> = new Set();
+
 /** A loved food counts as this many times as overdue, so it comes up about twice as often (spec 8). */
 const LOVED_WEIGHT = 2;
 
@@ -149,6 +151,8 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     /** Foods eaten (or planned) the day before the day being planned. */
     eatenYesterday: Set<string>;
     doneToday: number;
+    /** Today's logged meals in order: the food of meal 1, meal 2, … */
+    todayFoods: string[];
     slots: MealSlot[];
   };
 
@@ -172,6 +176,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
       eatenOnDay: new Set(today.map((f) => f.productId)),
       eatenYesterday: new Set(yesterday.map((f) => f.productId)),
       doneToday: today.length,
+      todayFoods: today.map((f) => f.productId),
       slots: [],
     };
   });
@@ -183,8 +188,17 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     groups.set(key, [...(groups.get(key) ?? []), state]);
   }
 
-  /** Plans one meal for `members` together; false when no food fits all of them. */
-  function planTogether(members: readonly PetState[], day: number, meal: number): boolean {
+  /**
+   * Plans one meal for `members` together; false when no food fits all of them.
+   * `follow`: foods others in the group already had for this meal today, which
+   * come first, so a pet fed later gets the same food (spec 6.11).
+   */
+  function planTogether(
+    members: readonly PetState[],
+    day: number,
+    meal: number,
+    follow: ReadonlySet<string> = NO_FOODS,
+  ): boolean {
     const [first, ...rest] = members;
     if (!first) {
       return false;
@@ -218,6 +232,7 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     );
     options.sort(
       (a, b) =>
+        Number(follow.has(b.id)) - Number(follow.has(a.id)) ||
         Number(dinnerFirst(b)) - Number(dinnerFirst(a)) ||
         Number(wasPrevious(a.id)) - Number(wasPrevious(b.id)) ||
         Number(eatenToday(a.id)) - Number(eatenToday(b.id)) ||
@@ -257,12 +272,21 @@ export function planMeals(input: PlanInput): Map<string, MealSlot[]> {
     for (let meal = 1; meal <= maxMeals; meal++) {
       for (const group of groups.values()) {
         const members = group.filter((state) => meal <= state.pet.mealsPerDay && !(day === 0 && meal <= state.doneToday));
-        if (members.length === 0 || planTogether(members, day, meal)) {
+        // Today, a pet still to have this meal follows what the rest of the group already ate for it.
+        const follow = new Set(
+          day === 0
+            ? group.flatMap((state) => {
+                const food = meal <= state.doneToday ? state.todayFoods[meal - 1] : undefined;
+                return food === undefined ? [] : [food];
+              })
+            : [],
+        );
+        if (members.length === 0 || planTogether(members, day, meal, follow)) {
           continue;
         }
         // No food fits them all: plan each one alone.
         for (const state of members) {
-          if (members.length === 1 || !planTogether([state], day, meal)) {
+          if (members.length === 1 || !planTogether([state], day, meal, follow)) {
             state.slots.push({ day, meal, productId: null, portion: 1 });
           }
         }
